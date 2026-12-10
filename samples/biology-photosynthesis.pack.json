@@ -1,0 +1,273 @@
+{
+  "format": "iskorrect/1",
+  "id": "p-0r7uiic",
+  "title": "Photosynthesis and Cellular Respiration",
+  "subject": "General Biology 1",
+  "description": "",
+  "created": "2026-01-01T00:00:00.000Z",
+  "updated": "2026-01-01T00:00:00.000Z",
+  "exam": {
+    "date": "",
+    "format": [
+      {
+        "type": "tf",
+        "count": 15
+      },
+      {
+        "type": "mc",
+        "count": 10
+      },
+      {
+        "type": "id",
+        "count": 8
+      },
+      {
+        "type": "order",
+        "count": 2
+      }
+    ]
+  },
+  "focus": [
+    "light-dependent-reactions",
+    "calvin-cycle"
+  ],
+  "topics": [
+    {
+      "id": "overview",
+      "title": "Overview",
+      "tldr": "Plants turn light, water and carbon dioxide into sugar and oxygen. Cells then burn that sugar to get usable energy.",
+      "tldrAuto": false,
+      "body": "Photosynthesis happens in the chloroplasts of plant cells. The overall equation is 6CO2 + 6H2O + light → C6H12O6 + 6O2.",
+      "terms": [
+        {
+          "term": "Autotroph",
+          "def": "an organism that makes its own food from light or chemicals"
+        },
+        {
+          "term": "Heterotroph",
+          "def": "an organism that gets energy by eating other organisms"
+        },
+        {
+          "term": "Chlorophyll",
+          "def": "the green pigment that absorbs mostly red and blue light"
+        }
+      ],
+      "facts": [
+        "Photosynthesis happens in the chloroplasts of plant cells.",
+        "The overall equation is 6CO2 + 6H2O + light → C6H12O6 + 6O2."
+      ],
+      "steps": [],
+      "edgeCases": [],
+      "remember": [
+        "Plants do both photosynthesis and cellular respiration."
+      ],
+      "traps": [
+        {
+          "statement": "Plants do not do cellular respiration",
+          "answer": false,
+          "why": "they make their own food Plants respire all the time, day and night."
+        }
+      ]
+    },
+    {
+      "id": "light-dependent-reactions",
+      "title": "Light-dependent reactions",
+      "tldr": "Light splits water and charges up ATP and NADPH.",
+      "tldrAuto": false,
+      "body": "The light-dependent reactions take place in the thylakoid membranes. Water is split to replace electrons lost by chlorophyll, and this releases oxygen as a by-product.\nSteps of the light reactions:",
+      "terms": [
+        {
+          "term": "Thylakoid",
+          "def": "a flattened membrane sac inside the chloroplast where light is captured"
+        },
+        {
+          "term": "Photolysis",
+          "def": "the splitting of water molecules using light energy"
+        },
+        {
+          "term": "ATP synthase",
+          "def": "the enzyme that makes ATP as hydrogen ions flow through it"
+        }
+      ],
+      "facts": [
+        "The light-dependent reactions take place in the thylakoid membranes.",
+        "Water is split to replace electrons lost by chlorophyll, and this releases oxygen as a by-product.",
+        "Steps of the light reactions:"
+      ],
+      "steps": [
+        {
+          "title": "Steps of the light reactions",
+          "items": [
+            "Light excites electrons in photosystem II",
+            "Water is split and oxygen is released",
+            "Electrons pass down the electron transport chain",
+            "Photosystem I re-energizes the electrons with more light",
+            "NADP+ picks up electrons to become NADPH",
+            "Hydrogen ions flow through ATP synthase to make ATP"
+          ]
+        }
+      ],
+      "edgeCases": [
+        "Photosystem II comes before photosystem I even though it is numbered second, because it was discovered later."
+      ],
+      "remember": [],
+      "traps": [
+        {
+          "statement": "The oxygen we breathe comes from water, not from carbon dioxide",
+          "answer": true,
+          "why": ""
+        },
+        {
+          "statement": "Photosystem I acts before photosystem II",
+          "answer": false,
+          "why": "The numbers come from the order they were discovered."
+        }
+      ]
+    },
+    {
+      "id": "calvin-cycle",
+      "title": "Calvin cycle",
+      "tldr": "The Calvin cycle uses ATP and NADPH to build sugar from CO2.",
+      "tldrAuto": false,
+      "body": "The Calvin cycle happens in the stroma of the chloroplast. It does not need light directly, but it needs the ATP and NADPH made by the light reactions. The cycle must turn 6 times to make one glucose molecule.\nCalvin cycle phases:",
+      "terms": [
+        {
+          "term": "Stroma",
+          "def": "the fluid that fills the chloroplast around the thylakoids"
+        },
+        {
+          "term": "RuBisCO",
+          "def": "the enzyme that attaches CO2 to RuBP, the most abundant protein on Earth"
+        },
+        {
+          "term": "G3P",
+          "def": "the three-carbon sugar made by the Calvin cycle and used to build glucose"
+        }
+      ],
+      "facts": [
+        "The Calvin cycle happens in the stroma of the chloroplast.",
+        "It does not need light directly, but it needs the ATP and NADPH made by the light reactions.",
+        "The cycle must turn 6 times to make one glucose molecule."
+      ],
+      "steps": [
+        {
+          "title": "Calvin cycle phases",
+          "items": [
+            "Carbon fixation: RuBisCO attaches CO2 to RuBP",
+            "Reduction: ATP and NADPH turn the products into G3P",
+            "Regeneration: some G3P is used to rebuild RuBP"
+          ]
+        }
+      ],
+      "edgeCases": [],
+      "remember": [],
+      "traps": [
+        {
+          "statement": "The Calvin cycle only happens at night",
+          "answer": false,
+          "why": "It is light-independent, not dark-only. It runs in daytime when ATP and NADPH are available."
+        }
+      ]
+    },
+    {
+      "id": "cellular-respiration",
+      "title": "Cellular respiration",
+      "tldr": "Cells break down glucose with oxygen to make ATP.",
+      "tldrAuto": false,
+      "body": "Cellular respiration releases energy from glucose. Most of the ATP is made in the mitochondria during oxidative phosphorylation. Aerobic respiration makes about 36 to 38 ATP per glucose.\nStages of aerobic respiration:",
+      "terms": [
+        {
+          "term": "Glycolysis",
+          "def": "the splitting of glucose into two pyruvate molecules in the cytoplasm"
+        },
+        {
+          "term": "Krebs cycle",
+          "def": "the cycle in the mitochondrial matrix that releases CO2 and loads NADH and FADH2"
+        },
+        {
+          "term": "Fermentation",
+          "def": "making ATP without oxygen, producing lactic acid or alcohol"
+        }
+      ],
+      "facts": [
+        "Cellular respiration releases energy from glucose.",
+        "Most of the ATP is made in the mitochondria during oxidative phosphorylation.",
+        "Aerobic respiration makes about 36 to 38 ATP per glucose.",
+        "Stages of aerobic respiration:"
+      ],
+      "steps": [
+        {
+          "title": "Stages of aerobic respiration",
+          "items": [
+            "Glycolysis in the cytoplasm",
+            "Pyruvate oxidation in the mitochondria",
+            "Krebs cycle in the matrix",
+            "Electron transport chain on the inner membrane"
+          ]
+        }
+      ],
+      "edgeCases": [],
+      "remember": [
+        "Glycolysis does not need oxygen. Everything after it does."
+      ],
+      "traps": []
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "calvin-cycle",
+      "type": "mc",
+      "prompt": "Where does the Calvin cycle take place?",
+      "why": "The stroma holds the enzymes of the Calvin cycle, including RuBisCO.",
+      "source": "author",
+      "options": [
+        "Thylakoid membrane",
+        "Stroma",
+        "Mitochondrial matrix",
+        "Cytoplasm"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "q2",
+      "topic": "cellular-respiration",
+      "type": "id",
+      "prompt": "How many ATP does glycolysis make in total (net)?",
+      "why": "",
+      "source": "classmate",
+      "answer": [
+        "2"
+      ]
+    }
+  ],
+  "essays": [
+    {
+      "prompt": "Compare photosynthesis and cellular respiration.",
+      "model": "Photosynthesis stores energy in glucose using light, in chloroplasts. Respiration releases that energy as ATP, in mitochondria. The products of one are the reactants of the other.",
+      "checklist": [
+        "Name the organelle for each",
+        "Give both equations",
+        "Say that they are opposite processes"
+      ],
+      "topic": "cellular-respiration"
+    }
+  ],
+  "notes": "# Photosynthesis and Cellular Respiration\nSubject: General Biology 1\nExam: 15 true or false, 10 multiple choice, 8 identification, 2 ordering\nFocus: Light-dependent reactions, Calvin cycle\n\n## Overview\nTL;DR: Plants turn light, water and carbon dioxide into sugar and oxygen. Cells then burn that sugar to get usable energy.\nPhotosynthesis happens in the chloroplasts of plant cells. The overall equation is 6CO2 + 6H2O + light → C6H12O6 + 6O2.\nAutotroph: an organism that makes its own food from light or chemicals\nHeterotroph: an organism that gets energy by eating other organisms\nChlorophyll: the green pigment that absorbs mostly red and blue light\nRemember: Plants do both photosynthesis and cellular respiration.\nF: Plants do not do cellular respiration because they make their own food | Plants respire all the time, day and night.\n\n## Light-dependent reactions\nTL;DR: Light splits water and charges up ATP and NADPH.\nThe light-dependent reactions take place in the thylakoid membranes. Water is split to replace electrons lost by chlorophyll, and this releases oxygen as a by-product.\nThylakoid: a flattened membrane sac inside the chloroplast where light is captured\nPhotolysis: the splitting of water molecules using light energy\nATP synthase: the enzyme that makes ATP as hydrogen ions flow through it\nSteps of the light reactions:\n1. Light excites electrons in photosystem II\n2. Water is split and oxygen is released\n3. Electrons pass down the electron transport chain\n4. Photosystem I re-energizes the electrons with more light\n5. NADP+ picks up electrons to become NADPH\n6. Hydrogen ions flow through ATP synthase to make ATP\nEdge: Photosystem II comes before photosystem I even though it is numbered second, because it was discovered later.\nT: The oxygen we breathe comes from water, not from carbon dioxide\nF: Photosystem I acts before photosystem II | The numbers come from the order they were discovered.\n\n## Calvin cycle\nTL;DR: The Calvin cycle uses ATP and NADPH to build sugar from CO2.\nThe Calvin cycle happens in the stroma of the chloroplast. It does not need light directly, but it needs the ATP and NADPH made by the light reactions. The cycle must turn 6 times to make one glucose molecule.\nStroma: the fluid that fills the chloroplast around the thylakoids\nRuBisCO: the enzyme that attaches CO2 to RuBP, the most abundant protein on Earth\nG3P: the three-carbon sugar made by the Calvin cycle and used to build glucose\nCalvin cycle phases:\n1. Carbon fixation: RuBisCO attaches CO2 to RuBP\n2. Reduction: ATP and NADPH turn the products into G3P\n3. Regeneration: some G3P is used to rebuild RuBP\nF: The Calvin cycle only happens at night | It is light-independent, not dark-only. It runs in daytime when ATP and NADPH are available.\nQ: Where does the Calvin cycle take place?\na) Thylakoid membrane\nb) Stroma *\nc) Mitochondrial matrix\nd) Cytoplasm\nWhy: The stroma holds the enzymes of the Calvin cycle, including RuBisCO.\n\n## Cellular respiration\nTL;DR: Cells break down glucose with oxygen to make ATP.\nCellular respiration releases energy from glucose. Most of the ATP is made in the mitochondria during oxidative phosphorylation. Aerobic respiration makes about 36 to 38 ATP per glucose.\nGlycolysis: the splitting of glucose into two pyruvate molecules in the cytoplasm\nKrebs cycle: the cycle in the mitochondrial matrix that releases CO2 and loads NADH and FADH2\nFermentation: making ATP without oxygen, producing lactic acid or alcohol\nStages of aerobic respiration:\n1. Glycolysis in the cytoplasm\n2. Pyruvate oxidation in the mitochondria\n3. Krebs cycle in the matrix\n4. Electron transport chain on the inner membrane\nRemember: Glycolysis does not need oxygen. Everything after it does.\nClassmate: How many ATP does glycolysis make in total (net)? A: 2\nEssay: Compare photosynthesis and cellular respiration.\nModel: Photosynthesis stores energy in glucose using light, in chloroplasts. Respiration releases that energy as ATP, in mitochondria. The products of one are the reactants of the other.\n- Name the organelle for each\n- Give both equations\n- Say that they are opposite processes",
+  "settings": {
+    "types": {
+      "tf": 1,
+      "mc": 1,
+      "id": 1,
+      "order": 1
+    },
+    "difficulty": "normal",
+    "count": 30,
+    "feedback": "instant",
+    "focus": [],
+    "hidden": [],
+    "hiddenTabs": [],
+    "mockFormat": [],
+    "seed": 1
+  }
+}

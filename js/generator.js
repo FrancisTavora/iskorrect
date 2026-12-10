@@ -5,6 +5,7 @@
 // every other sentence becomes a fact that questions can be built from.
 
 import { normalizePack, slug } from './schema.js';
+import { hashId } from './rng.js';
 
 const BULLET = /^(?:[-*•+▪◦]|\d+[.)]|[a-z][.)](?=\s))\s+/i;
 const NUMBERED = /^(\d+)[.)]\s+/;
@@ -22,8 +23,12 @@ const L_ESSAY = LABEL('essay|discuss|explain question');
 const L_MODEL = LABEL('model(?: answer)?|sample answer');
 const L_SUBJECT = LABEL('subject|course');
 const L_EXAM = LABEL('exam(?: format)?');
+const L_FOCUS = LABEL('focus(?: on)?(?: topics?)?');
+const L_CLASSMATE = LABEL('classmate(?: q(?:uestion)?)?|cq|recalled(?: q(?:uestion)?)?');
 const OPTION = /^(\*)?\s*\(?([a-h])[).]\s+(.+?)\s*(\*|✓|\(correct\))?$/i;
 
+// opts: { title, id, now } — id and now default to values derived from the
+// notes, so the same notes always give the same pack.
 export function notesToPack(text, opts = {}) {
   const lines = String(text || '').replace(/\r/g, '').split('\n');
   const headings = lines.map((l) => l.match(/^(#{1,6})\s+(.+?)\s*#*$/)).filter(Boolean);
@@ -32,14 +37,19 @@ export function notesToPack(text, opts = {}) {
   if (h1.length === 1 && headings[0] === h1[0] && headings.some((m) => m[1].length > 1)) titleLine = h1[0][2];
   const topicLevel = Math.min(7, ...headings.filter((m) => m[2] !== titleLine || m[1].length > 1).map((m) => m[1].length));
 
-  const pack = { title: opts.title || titleLine || '', subject: '', topics: [], questions: [], essays: [], exam: { format: [] }, notes: text };
+  const pack = { id: opts.id || hashId(text, 'p-'), title: opts.title || titleLine || '', subject: '', topics: [], questions: [], essays: [], exam: { format: [] }, focus: [], notes: text };
+  const usedIds = new Set();
+  let focusText = [];
   let topic = null;
   const getTopic = () => {
     if (!topic) newTopic(opts.title || titleLine || 'Overview');
     return topic;
   };
   function newTopic(title) {
-    topic = { id: slug(title), title, tldr: '', body: [], terms: [], facts: [], steps: [], edgeCases: [], remember: [], traps: [] };
+    let id = slug(title);
+    for (let n = 2; usedIds.has(id); n++) id = slug(title).slice(0, 36) + '-' + n;
+    usedIds.add(id);
+    topic = { id, title, tldr: '', body: [], terms: [], facts: [], steps: [], edgeCases: [], remember: [], traps: [] };
     pack.topics.push(topic);
   }
 
@@ -59,14 +69,11 @@ export function notesToPack(text, opts = {}) {
         if (letter) answer = letter[1].toLowerCase().charCodeAt(0) - 97;
         else answer = q.options.findIndex((o) => o.text.toLowerCase() === q.answerText.toLowerCase());
       }
-      if (answer >= 0 && answer < q.options.length) pack.questions.push({ topic: t.id, type: 'mc', prompt: q.prompt, options: q.options.map((o) => o.text), answer, why: q.why });
+      if (answer >= 0 && answer < q.options.length) pack.questions.push({ topic: t.id, type: 'mc', prompt: q.prompt, options: q.options.map((o) => o.text), answer, why: q.why, source: q.source });
     } else if (q.answerText) {
       const tf = q.answerText.toLowerCase();
-      if (['true', 'false', 't', 'f'].includes(tf)) pack.questions.push({ topic: t.id, type: 'tf', prompt: q.prompt, answer: tf[0] === 't', why: q.why });
-      else {
-        pack.questions.push({ topic: t.id, type: 'id', prompt: q.prompt, answer: q.answerText.split(/\s*(?:\||;| or )\s*/).filter(Boolean), why: q.why });
-        t.cards = t.cards || [];
-      }
+      if (['true', 'false', 't', 'f'].includes(tf)) pack.questions.push({ topic: t.id, type: 'tf', prompt: q.prompt, answer: tf[0] === 't', why: q.why, source: q.source });
+      else pack.questions.push({ topic: t.id, type: 'id', prompt: q.prompt, answer: q.answerText.split(/\s*(?:\||;| or )\s*/).filter(Boolean), why: q.why, source: q.source });
     }
     q = null;
   };
@@ -144,9 +151,11 @@ export function notesToPack(text, opts = {}) {
     if (L_EDGE.test(content)) { t.edgeCases.push(content.replace(L_EDGE, '')); continue; }
     if (L_TRUE.test(content) && /^(t|true)\s*[:\-–—]/i.test(content)) { t.traps.push(trap(content.replace(L_TRUE, ''), true)); continue; }
     if (L_FALSE.test(content) && /^(f|false)\s*[:\-–—]/i.test(content)) { t.traps.push(trap(content.replace(L_FALSE, ''), false)); continue; }
+    if (L_FOCUS.test(content)) { focusText.push(...content.replace(L_FOCUS, '').split(/\s*(?:,|;|\band\b)\s*/).filter(Boolean)); continue; }
     if (L_REMEMBER.test(content)) { t.remember.push(content.replace(L_REMEMBER, '')); continue; }
-    if (L_Q.test(content)) {
-      q = { prompt: content.replace(L_Q, ''), options: [], answerText: '', why: '' };
+    if (L_Q.test(content) || L_CLASSMATE.test(content)) {
+      const classmate = !L_Q.test(content);
+      q = { prompt: content.replace(classmate ? L_CLASSMATE : L_Q, ''), options: [], answerText: '', why: '', source: classmate ? 'classmate' : 'author' };
       const inlineA = q.prompt.match(/^(.*?)\s+(?:A|Answer)\s*:\s*(.+)$/);
       if (inlineA) { q.prompt = inlineA[1]; q.answerText = inlineA[2]; }
       continue;
@@ -161,7 +170,13 @@ export function notesToPack(text, opts = {}) {
   }
   flushQ(); flushEssay(); endSeq();
 
-  pack.topics = pack.topics.filter((t) => t.body.length || t.terms.length || t.steps.length || t.traps.length || t.remember.length || pack.questions.some((x) => x.topic === t.id));
+  pack.topics = pack.topics.filter((t) => t.body.length || t.terms.length || t.steps.length || t.traps.length || t.remember.length || t.edgeCases.length || pack.questions.some((x) => x.topic === t.id) || pack.essays.some((e) => e.topic === t.id));
+  // "Focus: photosynthesis, chapter 2" matches topic titles loosely.
+  for (const f of focusText) {
+    const want = slug(f);
+    const hit = pack.topics.find((t) => t.id === want) || pack.topics.find((t) => t.id.includes(want) || want.includes(t.id) || t.title.toLowerCase().includes(f.toLowerCase()));
+    if (hit && !pack.focus.includes(hit.id)) pack.focus.push(hit.id);
+  }
   for (const t of pack.topics) {
     t.body = t.body.join('\n');
     if (!t.tldr) {
@@ -171,7 +186,7 @@ export function notesToPack(text, opts = {}) {
   }
   if (!pack.title) pack.title = pack.topics.length === 1 ? pack.topics[0].title : 'My reviewer';
   if (!pack.topics.length) throw new Error('Nothing to review yet. Paste some notes first.');
-  return normalizePack(pack);
+  return normalizePack(pack, { now: opts.now });
 }
 
 function clean(s) {
