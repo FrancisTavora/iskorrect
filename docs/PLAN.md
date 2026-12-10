@@ -20,7 +20,7 @@ Read first, every phase: `PROJECT_SETUP.md`, `docs/DECISIONS.md`, this file.
 
 - Static site, vanilla JS ES modules, no build step, no dependencies in the core app.
 - Pure logic lives in `js/` with no DOM access, so Node can test it. UI lives in `js/ui/`.
-- Tests: `node --test tests/` (built-in runner, nothing to install).
+- Tests: `node --test` or `npm test` (built-in runner, nothing to install). Test files are `tests/*.test.js`.
 - Done means: tests pass, no console errors, 390px wide with no sideways scroll, light and dark mode both checked.
 - Update `docs/DECISIONS.md` when you decide something.
 
