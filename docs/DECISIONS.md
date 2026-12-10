@@ -26,6 +26,13 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 - Share link: pack compressed into the URL hash. Falls back to a file when the link is too long.
 - Routing: hash routes (`#/`, `#/new`, `#/r/<id>/<tab>`), so GitHub Pages needs no server config.
 
+## Phase 2: app shell (2026-12-10)
+
+- Tab modules are files `js/ui/<tab>.js` exporting `id, label, icon, hasContent(pack), render(el, pack, ctx)`. `js/ui/reviewer.js` lists them; later phases only replace the placeholder files.
+- Share link format: `#/s/z<base64url(deflate-raw JSON)>`. The pack id and updated time are left out, and opening a link always imports a new copy. Over 6000 characters falls back to a file download.
+- Import (file, link, pasted chatbot reply) always gets a new id, so it never overwrites an existing reviewer.
+- Engine call site: `makePackFromNotes()` in `js/ui/create.js` is the only place the UI calls `notesToPack()`.
+
 ## Phase 1: core engine (2026-12-10)
 
 - The UI imports everything from `js/engine.js`. API in `docs/ENGINE.md`.

@@ -1,0 +1,58 @@
+// Library screen: list, open, delete, import, export, share.
+import { store } from '../store.js';
+import { normalizePack, extractJson } from '../schema.js';
+import { makeShareLink, packToJson, download, fileName } from '../share.js';
+import { h, toast, copyText } from './util.js';
+
+export async function importText(text) {
+  const raw = JSON.parse(extractJson(text));
+  const fresh = normalizePack({ ...raw, id: '' }); // always a new copy
+  store.save(fresh);
+  return fresh;
+}
+
+export async function shareOne(pack) {
+  const link = await makeShareLink(pack);
+  if (link) {
+    if (navigator.share) { try { await navigator.share({ title: pack.title, url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    toast((await copyText(link)) ? 'Link copied' : 'Could not copy the link');
+  } else {
+    download(fileName(pack), packToJson(pack));
+    toast('Too big for a link, so it was saved as a file instead');
+  }
+}
+
+export function render(el) {
+  const root = h('div', { class: 'screen' });
+  el.replaceChildren(root);
+  const draw = () => {
+    const packs = store.list();
+    const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async (e) => {
+      const files = [...e.target.files];
+      for (const f of files) {
+        try { const p = await importText(await f.text()); toast('Imported ' + p.title); }
+        catch (err) { toast(f.name + ': ' + (err.message || 'not a reviewer file')); }
+      }
+      draw();
+    } });
+    root.replaceChildren(
+      h('div', { class: 'head' }, h('h1', {}, 'Library'),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn', onclick: () => file.click() }, 'Import'),
+          h('a', { class: 'btn primary', href: '#/new' }, '+ New'))),
+      file,
+      packs.length ? h('ul', { class: 'list' }, packs.map(item)) : h('div', { class: 'card empty' },
+        h('h2', {}, 'No reviewers yet'),
+        h('p', { class: 'muted' }, 'Paste your notes and get a reviewer that works offline.'),
+        h('a', { class: 'btn primary', href: '#/new' }, 'Make your first reviewer')),
+    );
+  };
+  const item = (p) => h('li', { class: 'card item' },
+    h('a', { class: 'title', href: '#/r/' + p.id }, p.title),
+    h('div', { class: 'muted small' }, [p.subject, p.topics.length + ' topics', p.questions.length + ' questions'].filter(Boolean).join(' · ')),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn small', onclick: () => download(fileName(p), packToJson(p)) }, 'Export'),
+      h('button', { class: 'btn small', onclick: () => shareOne(p) }, 'Share'),
+      h('button', { class: 'btn small danger', onclick: () => { if (confirm('Delete "' + p.title + '" from this device?')) { store.remove(p.id); draw(); } } }, 'Delete')));
+  draw();
+}
