@@ -1,0 +1,33 @@
+// Reviewer screen: header + tab bar showing only modules the pack has content for.
+import { store } from '../store.js';
+import * as learn from './learn.js';
+import * as practice from './practice.js';
+import * as flashcards from './flashcards.js';
+import * as steps from './steps.js';
+import * as written from './written.js';
+import * as classmates from './classmates.js';
+import { h } from './util.js';
+import { shareOne } from './library.js';
+
+// Phases 3 to 5 replace the placeholder files; this list stays the same.
+export const MODULES = [learn, practice, flashcards, steps, written, classmates];
+
+export function render(el, id, tab) {
+  const pack = store.get(id);
+  if (!pack) {
+    el.replaceChildren(h('div', { class: 'screen' }, h('div', { class: 'card empty' }, h('h2', {}, 'Reviewer not found'), h('p', { class: 'muted' }, 'It may have been deleted from this device.'), h('a', { class: 'btn primary', href: '#/' }, 'Back to library'))));
+    return;
+  }
+  const hidden = pack.settings?.hiddenTabs || [];
+  const mods = MODULES.filter((m) => m.hasContent(pack) && !hidden.includes(m.id));
+  const active = mods.find((m) => m.id === tab) || mods[0];
+  const body = h('div', { class: 'module', id: 'module' });
+  const nav = h('nav', { class: 'tabs', 'aria-label': 'Sections' }, mods.map((m) =>
+    h('a', { href: '#/r/' + id + '/' + m.id, class: m === active ? 'on' : '', 'aria-current': m === active ? 'page' : null }, h('span', { 'aria-hidden': 'true' }, m.icon), m.label)));
+  el.replaceChildren(h('div', { class: 'screen' },
+    h('div', { class: 'head' }, h('div', {}, h('h1', {}, pack.title), pack.subject && h('div', { class: 'muted small' }, pack.subject)),
+      h('button', { class: 'btn small', onclick: () => shareOne(pack) }, 'Share')),
+    nav, body));
+  if (!active) { body.append(h('div', { class: 'card empty' }, h('p', { class: 'muted' }, 'This reviewer has nothing to show yet.'))); return; }
+  active.render(body, pack, { store, reload: () => render(el, id, tab) });
+}
