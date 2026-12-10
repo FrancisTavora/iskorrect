@@ -11,7 +11,7 @@ A free reviewer app. Paste your notes and get an interactive reviewer: learn tab
 
 1. **No AI (default).** Paste notes in **New**. Headings become topics, `Term: meaning` lines become key terms, numbered lists become step walkthroughs, and sentences become facts. Labels such as `TL;DR:`, `Remember:`, `Edge:`, `T:`/`F:`, `Q:`/`A:`, `Essay:` and `Exam: 20 TF 15 MC` are recognized.
 2. **Any free chatbot.** In **New**, tap **Copy prompt**, paste it into any free AI chat, then paste the JSON reply back into iskorrect.
-3. **Optional on-device AI.** Planned for after v1. Off by default.
+3. **Optional on-device AI.** Off by default. In the Library, tap **On-device AI**, pick a model (Small, about 1 GB, or Better, about 2.5 GB) and download it once. It runs in your browser through WebGPU (recent Chrome or Edge, Chrome on Android), so it is free and private. It adds TL;DRs, edge cases and traps to a reviewer, and helps the tweak box with requests the rules don't understand. Nothing AI-related loads until you turn it on.
 
 Tweak any reviewer by typing a plain request in its box, such as `harder, 40 questions, only multiple choice`.
 

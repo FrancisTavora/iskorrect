@@ -71,3 +71,13 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 - Install: `manifest.webmanifest` with 192 and 512 PNG icons plus a maskable icon. Icons are generated, not hand-drawn.
 - Deploy: `.github/workflows/pages.yml` runs `npm test` and deploys to GitHub Pages on push to `main`. Pages on a private repo needs a paid plan, so the repo must go public for free hosting.
 - `npm test` is now `node --test` (no folder argument). The folder form failed on Node 22.
+
+## Phase 7: on-device AI (2026-12-10)
+
+- WebLLM `0.2.89`, imported with dynamic `import()` from jsDelivr (pinned) only when the user turns AI on or uses it. No WebLLM code or request on a normal page load; `tests/ai.test.js` checks this.
+- Models: Small = Llama 3.2 1B Instruct, Better = Llama 3.2 3B Instruct (q4f16 when the GPU has `shader-f16`, else q4f32). Chosen because they are in WebLLM's prebuilt list, low-resource, and good at short JSON.
+- The model runs in a Web Worker (`js/ai-worker.js`). Engine is a single lazy instance in `js/ai.js`; switching models unloads the old one.
+- Settings in `localStorage` `iskorrect:ai` = `{ enabled, model, ready }`. `ready` is the model id that finished downloading; the reviewer card and tweak fallback only appear when enabled and ready, and always use that downloaded model (never start a new download on their own).
+- Enrich: one request per visible topic, JSON out, checked by `parseEnrichReply` then `normalizePack`. It only adds: a TL;DR is filled only when empty or auto-made; up to 3 new edge cases and 3 traps per topic per run (8 max per topic), duplicates dropped. "Undo AI" restores the pack from before the run (this visit only) but keeps tweaks made since.
+- Tweak fallback: the model rewrites the request into commands the rule parser knows, then `parseTweak` applies them. The model never writes settings directly. The fallback is tried when the rules fail or only partly understood the text.
+- Offline: `sw.js` caches the pinned WebLLM library in `iskorrect-ailib` (kept across VERSION bumps). Model files are cached by WebLLM itself; the service worker now only deletes its own old `iskorrect-*` caches so it never wipes a downloaded model.

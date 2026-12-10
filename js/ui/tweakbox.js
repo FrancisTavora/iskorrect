@@ -9,7 +9,7 @@ const undoStacks = new Map(); // packId -> [previous settings], this visit only
 const lastMsg = new Map(); // packId -> message to show after the re-render
 
 // Phase 7 hook: an async (text, pack) => parseTweak-shaped result or null.
-// Only called when the rule parser didn't understand the text.
+// Called when the rule parser didn't understand all of the text.
 let aiFallback = null;
 export function setTweakFallback(fn) { aiFallback = typeof fn === 'function' ? fn : null; }
 
@@ -65,8 +65,9 @@ export function render(el, pack, ctx) {
     const text = input.value.trim();
     if (!text) { input.focus(); return; }
     let r = parseTweak(text, pack);
-    if (!r.ok && aiFallback) {
-      msg.replaceChildren(h('p', { class: 'muted' }, 'Thinking…'));
+    // Phase 7: also ask the AI when the rules only got part of it ("make it chill, I keep failing the hard ones").
+    if ((!r.ok || r.unknown?.length) && aiFallback) {
+      msg.replaceChildren(h('p', { class: 'muted' }, 'Asking on-device AI…'));
       try { r = (await aiFallback(text, pack)) || r; } catch { /* keep the rule result */ }
     }
     if (!r.ok) {

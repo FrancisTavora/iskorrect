@@ -145,3 +145,19 @@ select{font:inherit;color:var(--text);background:var(--card);border:1px solid va
 .head{flex-wrap:wrap}
 .head>div:first-child{flex:1 1 200px;min-width:0}
 .head .btn{flex:none;white-space:nowrap}
+
+/* ===== Phase 7: on-device AI ===== */
+.ai-pill{font-weight:700;margin:0 0 8px}
+.ai-models{display:grid;gap:8px;margin:8px 0 12px}
+.ai-model{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2px solid var(--line);border-radius:12px;cursor:pointer}
+.ai-model.on{border-color:var(--accent)}
+.ai-model input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
+.ai-warn{background:var(--bg);border-radius:10px;padding:8px 12px;margin:0 0 12px}
+.ai-status p{margin:4px 0 10px}
+.ai-status:empty{display:none}
+.ai-tools{padding:10px 14px}
+.ai-tools .ai-status p{margin:8px 0 0}
+.ai-tools .bar{margin:10px 0 0}
+.ai-link{display:flex;gap:12px;align-items:center;color:var(--text);text-decoration:none;margin-top:16px}
+.ai-link>span:first-child{font-size:1.4rem}
+.ai-slot:empty{display:none}

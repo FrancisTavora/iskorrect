@@ -5,6 +5,7 @@ import { normalizePack } from './schema.js';
 import * as library from './ui/library.js';
 import * as create from './ui/create.js';
 import * as reviewer from './ui/reviewer.js';
+import * as aiSettings from './ui/ai-settings.js'; // Phase 7: optional on-device AI
 import { toast } from './ui/util.js';
 
 const view = document.getElementById('view');
@@ -30,6 +31,7 @@ async function route() {
   try {
     if (!parts.length) library.render(view);
     else if (parts[0] === 'new') create.render(view);
+    else if (parts[0] === 'ai') aiSettings.render(view);
     else if (parts[0] === 's' && parts[1]) {
       const pack = await readShareData(parts[1]);
       store.save(pack);
@@ -45,4 +47,5 @@ async function route() {
 }
 addEventListener('hashchange', route);
 applyTheme();
+aiSettings.init(); // registers the tweak fallback only; loads no AI
 route();

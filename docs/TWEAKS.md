@@ -20,7 +20,7 @@ describeSettings(pack.settings, pack); // ['30 questions', 'Normal', 'Answers ri
 - Settings live in `pack.settings` (see PACK_FORMAT.md). After a tweak the reviewer re-renders, so a tab's `render(el, pack, ctx)` always gets the new settings.
 - A `window` event `iskorrect:settings` fires with `detail = { packId, settings }` after every change.
 - `saveSettings(ctx, pack, settings)` in `js/ui/tweakbox.js` saves settings with undo, if a tab wants its own controls.
-- Phase 7 hook: `setTweakFallback(async (text, pack) => result | null)` in `js/ui/tweakbox.js`. It is only called when the rules don't understand the text.
+- Phase 7 hook: `setTweakFallback(async (text, pack) => result | null)` in `js/ui/tweakbox.js`. It is called when the rules don't understand all of the text (fail, or leave parts in `unknown`). Phase 7 registers it in `js/ui/ai-settings.js` when on-device AI is on.
 
 ## What it understands
 
