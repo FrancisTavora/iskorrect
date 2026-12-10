@@ -46,3 +46,11 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 - The focus-only mock uses the same format, limited to focus topics. It throws "Pick focus topics first." when there are none.
 - New note labels: `Focus:` (focus topics) and `Classmate:` / `Recalled:` / `CQ:` (classmate questions).
 - `package.json` exists only for `"type": "module"` and `npm test`. Still no dependencies.
+
+## Phase 4: practice and mock exams (2026-12-10)
+
+- Practice tab flow: setup, quiz (one question at a time), results (`js/ui/results.js`). Pure helpers (attempt history, "See it" model) are in `js/attempts.js` so Node can test them.
+- Setup choices (types, count, difficulty, feedback, timer) are a draft that starts from `pack.settings` and is not saved back, so Phase 5 tweaks stay in charge of settings. Only "New questions" writes to the pack (seed + 1).
+- Mock and focus mock always show answers at the end. Timer is optional and finishes the quiz at 0.
+- Attempt history lives in `progress.attempts` (newest first, max 30, totals only, no answers).
+- "See it": steps list with the right step highlighted, the term card, the fact with the answer marked, or the trap/TL;DR text.
