@@ -19,9 +19,23 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 
 - v1 is built in 6 phases, see `docs/PLAN.md`. On-device AI (Phase 7) comes after v1.
 - Pure logic in `js/` has no DOM access, so it can be tested in Node. UI code lives in `js/ui/`.
-- Tests use Node's built-in runner: `node --test tests/`. No test dependencies.
+- Tests use Node's built-in runner: `node --test` (finds `tests/*.test.js`). No test dependencies.
 - Seeded random uses mulberry32 in `js/rng.js`.
 - Question types in a pack: `tf`, `mc`, `id`, `order`. Fill-in-the-blank is an `id` question whose prompt has a blank. `order` stays its own type (fixes the current bug that turns it into `mc`).
 - Storage: `localStorage` behind `js/store.js`, so it can move to IndexedDB later without touching the UI.
 - Share link: pack compressed into the URL hash. Falls back to a file when the link is too long.
 - Routing: hash routes (`#/`, `#/new`, `#/r/<id>/<tab>`), so GitHub Pages needs no server config.
+
+## Phase 1: core engine (2026-12-10)
+
+- The UI imports everything from `js/engine.js`. API in `docs/ENGINE.md`.
+- Generated questions are not stored in the pack. They are made from the pack each time, seeded by `settings.seed`. `pack.questions` only holds questions a person (or chatbot) wrote.
+- Pack ids are content-based (hash of the notes), so the same notes give the same pack. Phase 2 can pass its own id.
+- `order` questions are stored as `items` in the right order. The engine shows them as shuffled `options` with `answer` = option indexes in order.
+- Fill-in-the-blank is an `id` question with `kind: 'fill'` and `_____` in the prompt. MC fill-ins also exist when the blank is a key term.
+- Difficulty: easy = 3 options, far-off distractors, hints on typed answers, 4-step ordering; normal = 4 options, same-topic distractors; hard = closest-looking distractors, more of a fact blanked, full ordering lists.
+- Typed answers forgive case, accents, "the" and 1 to 2 letter typos (not on numbers or answers under 5 letters). "Name (ABBR)" accepts the name or the abbreviation.
+- Mock exams follow `settings.mockFormat`, else `pack.exam.format`, else `settings.count`. Types turned off for practice still count in a mock. If the notes can't fill a section, the mock reports it in `short` instead of repeating questions.
+- The focus-only mock uses the same format, limited to focus topics. It throws "Pick focus topics first." when there are none.
+- New note labels: `Focus:` (focus topics) and `Classmate:` / `Recalled:` / `CQ:` (classmate questions).
+- `package.json` exists only for `"type": "module"` and `npm test`. Still no dependencies.

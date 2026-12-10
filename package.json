@@ -1,0 +1,9 @@
+{
+  "name": "iskorrect",
+  "private": true,
+  "type": "module",
+  "description": "Free offline reviewer app. No build step, no dependencies.",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}

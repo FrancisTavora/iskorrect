@@ -1,0 +1,269 @@
+{
+  "format": "iskorrect/1",
+  "id": "p-1yfqf33",
+  "title": "The Philippine Revolution",
+  "subject": "Readings in Philippine History",
+  "description": "",
+  "created": "2026-01-01T00:00:00.000Z",
+  "updated": "2026-01-01T00:00:00.000Z",
+  "exam": {
+    "date": "",
+    "format": [
+      {
+        "type": "tf",
+        "count": 20
+      },
+      {
+        "type": "mc",
+        "count": 10
+      },
+      {
+        "type": "id",
+        "count": 10
+      },
+      {
+        "type": "order",
+        "count": 2
+      }
+    ]
+  },
+  "focus": [],
+  "topics": [
+    {
+      "id": "the-propaganda-movement",
+      "title": "The Propaganda Movement",
+      "tldr": "Educated Filipinos in Spain asked for reforms with words, not weapons.",
+      "tldrAuto": false,
+      "body": "The Propaganda Movement ran from 1872 to 1892. Its members wanted reforms from Spain, not independence. They asked for Filipino representation in the Spanish Cortes and equal rights under the law.",
+      "terms": [
+        {
+          "term": "Ilustrados",
+          "def": "educated Filipinos from wealthy families, many of whom studied in Europe"
+        },
+        {
+          "term": "La Solidaridad",
+          "def": "the newspaper of the Propaganda Movement, first published in Barcelona in 1889"
+        },
+        {
+          "term": "Graciano Lopez Jaena",
+          "def": "the founder and first editor of La Solidaridad"
+        },
+        {
+          "term": "Marcelo H. del Pilar",
+          "def": "the second editor of La Solidaridad, who moved it to Madrid"
+        }
+      ],
+      "facts": [
+        "The Propaganda Movement ran from 1872 to 1892.",
+        "Its members wanted reforms from Spain, not independence.",
+        "They asked for Filipino representation in the Spanish Cortes and equal rights under the law."
+      ],
+      "steps": [],
+      "edgeCases": [],
+      "remember": [
+        "The Propagandists wanted assimilation, meaning the Philippines as a province of Spain."
+      ],
+      "traps": [
+        {
+          "statement": "The Propaganda Movement demanded full independence from Spain",
+          "answer": false,
+          "why": "They asked for reforms and assimilation only."
+        }
+      ]
+    },
+    {
+      "id": "jose-rizal-and-la-liga-filipina",
+      "title": "Jose Rizal and La Liga Filipina",
+      "tldr": "Rizal's novels exposed abuses and his arrest pushed people toward revolution.",
+      "tldrAuto": false,
+      "body": "Jose Rizal wrote Noli Me Tangere in 1887 and El Filibusterismo in 1891. He founded La Liga Filipina in 1892 in Tondo. He was arrested days later and exiled to Dapitan.",
+      "terms": [
+        {
+          "term": "Noli Me Tangere",
+          "def": "Rizal's first novel, which exposed abuses by the friars"
+        },
+        {
+          "term": "El Filibusterismo",
+          "def": "Rizal's second novel, darker and more about revolution"
+        },
+        {
+          "term": "La Liga Filipina",
+          "def": "Rizal's civic group for peaceful reform, founded in 1892"
+        },
+        {
+          "term": "Dapitan",
+          "def": "the town in Mindanao where Rizal was exiled from 1892 to 1896"
+        }
+      ],
+      "facts": [
+        "Jose Rizal wrote Noli Me Tangere in 1887 and El Filibusterismo in 1891.",
+        "He founded La Liga Filipina in 1892 in Tondo.",
+        "He was arrested days later and exiled to Dapitan."
+      ],
+      "steps": [],
+      "edgeCases": [
+        "Rizal did not join the Katipunan and he refused to support an uprising when Pio Valenzuela visited him in Dapitan."
+      ],
+      "remember": [],
+      "traps": [
+        {
+          "statement": "Rizal was executed in Bagumbayan on December 30, 1896",
+          "answer": true,
+          "why": ""
+        }
+      ]
+    },
+    {
+      "id": "the-katipunan",
+      "title": "The Katipunan",
+      "tldr": "When peaceful reform failed, Bonifacio started a secret society to win independence by force.",
+      "tldrAuto": false,
+      "body": "Andres Bonifacio founded the Katipunan on July 7, 1892, right after Rizal's arrest. Members signed their oath in their own blood. The Spanish discovered the society in August 1896.\nHow the revolution started:",
+      "terms": [
+        {
+          "term": "Katipunan",
+          "def": "the secret revolutionary society that fought for independence from Spain"
+        },
+        {
+          "term": "Kartilya ng Katipunan",
+          "def": "the code of conduct of the Katipunan, written by Emilio Jacinto"
+        },
+        {
+          "term": "Emilio Jacinto",
+          "def": "the youngest leader of the Katipunan, called the Brains of the Katipunan"
+        },
+        {
+          "term": "Kalayaan",
+          "def": "the newspaper of the Katipunan, printed only once in 1896"
+        }
+      ],
+      "facts": [
+        "Andres Bonifacio founded the Katipunan on July 7, 1892, right after Rizal's arrest.",
+        "Members signed their oath in their own blood.",
+        "The Spanish discovered the society in August 1896.",
+        "How the revolution started:"
+      ],
+      "steps": [
+        {
+          "title": "How the revolution started",
+          "items": [
+            "The Katipunan is founded in 1892",
+            "The Katipunan grows quickly after Kalayaan is printed",
+            "The Spanish discover the Katipunan in August 1896",
+            "Katipuneros tear their cedulas in the Cry of Pugad Lawin",
+            "Fighting starts in Manila and nearby provinces"
+          ]
+        }
+      ],
+      "edgeCases": [],
+      "remember": [
+        "The date of the Cry is disputed. Historians argue for August 23 or August 26, 1896."
+      ],
+      "traps": []
+    },
+    {
+      "id": "tejeros-and-biak-na-bato",
+      "title": "Tejeros and Biak-na-Bato",
+      "tldr": "The revolution split, Aguinaldo won the leadership, and a truce sent him into exile.",
+      "tldrAuto": false,
+      "body": "The Tejeros Convention in March 1897 elected Emilio Aguinaldo as president. Bonifacio was elected Director of the Interior, but Daniel Tirona objected that he was not a lawyer. Bonifacio was executed in May 1897.\nEvents after Tejeros:",
+      "terms": [
+        {
+          "term": "Magdalo",
+          "def": "the Katipunan faction in Cavite led by Aguinaldo"
+        },
+        {
+          "term": "Magdiwang",
+          "def": "the Katipunan faction in Cavite that supported Bonifacio"
+        },
+        {
+          "term": "Pact of Biak-na-Bato",
+          "def": "the 1897 truce where Aguinaldo agreed to go into exile in Hong Kong"
+        }
+      ],
+      "facts": [
+        "The Tejeros Convention in March 1897 elected Emilio Aguinaldo as president.",
+        "Bonifacio was elected Director of the Interior, but Daniel Tirona objected that he was not a lawyer.",
+        "Bonifacio was executed in May 1897."
+      ],
+      "steps": [
+        {
+          "title": "Events after Tejeros",
+          "items": [
+            "Tejeros Convention elects Aguinaldo",
+            "Bonifacio rejects the results",
+            "Bonifacio is tried and executed",
+            "Pact of Biak-na-Bato is signed",
+            "Aguinaldo leaves for Hong Kong"
+          ]
+        }
+      ],
+      "edgeCases": [],
+      "remember": [],
+      "traps": [
+        {
+          "statement": "Bonifacio was elected president at Tejeros",
+          "answer": false,
+          "why": "Aguinaldo was elected president. Bonifacio got Director of the Interior."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "topic": "the-katipunan",
+      "type": "mc",
+      "prompt": "Who wrote the Kartilya ng Katipunan?",
+      "why": "",
+      "source": "author",
+      "options": [
+        "Andres Bonifacio",
+        "Emilio Jacinto",
+        "Apolinario Mabini",
+        "Jose Rizal"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "q2",
+      "topic": "the-katipunan",
+      "type": "id",
+      "prompt": "The Cry of Pugad Lawin is also called the Cry of what?",
+      "why": "",
+      "source": "classmate",
+      "answer": [
+        "Balintawak"
+      ]
+    }
+  ],
+  "essays": [
+    {
+      "prompt": "Why did the revolution split into two factions?",
+      "model": "Regional loyalty between Magdalo and Magdiwang, the clash between Bonifacio and the Cavite elite, and the dispute at Tejeros over leadership.",
+      "checklist": [
+        "Name both factions",
+        "Explain what happened at Tejeros",
+        "Give one long-term effect"
+      ],
+      "topic": "tejeros-and-biak-na-bato"
+    }
+  ],
+  "notes": "# The Philippine Revolution\nSubject: Readings in Philippine History\nExam: 20 TF 10 MC 10 identification 2 ordering\n\n## The Propaganda Movement\nTL;DR: Educated Filipinos in Spain asked for reforms with words, not weapons.\nThe Propaganda Movement ran from 1872 to 1892. Its members wanted reforms from Spain, not independence. They asked for Filipino representation in the Spanish Cortes and equal rights under the law.\nIlustrados: educated Filipinos from wealthy families, many of whom studied in Europe\nLa Solidaridad: the newspaper of the Propaganda Movement, first published in Barcelona in 1889\nGraciano Lopez Jaena: the founder and first editor of La Solidaridad\nMarcelo H. del Pilar: the second editor of La Solidaridad, who moved it to Madrid\nRemember: The Propagandists wanted assimilation, meaning the Philippines as a province of Spain.\nF: The Propaganda Movement demanded full independence from Spain | They asked for reforms and assimilation only.\n\n## Jose Rizal and La Liga Filipina\nTL;DR: Rizal's novels exposed abuses and his arrest pushed people toward revolution.\nJose Rizal wrote Noli Me Tangere in 1887 and El Filibusterismo in 1891. He founded La Liga Filipina in 1892 in Tondo. He was arrested days later and exiled to Dapitan.\nNoli Me Tangere: Rizal's first novel, which exposed abuses by the friars\nEl Filibusterismo: Rizal's second novel, darker and more about revolution\nLa Liga Filipina: Rizal's civic group for peaceful reform, founded in 1892\nDapitan: the town in Mindanao where Rizal was exiled from 1892 to 1896\nEdge: Rizal did not join the Katipunan and he refused to support an uprising when Pio Valenzuela visited him in Dapitan.\nT: Rizal was executed in Bagumbayan on December 30, 1896\n\n## The Katipunan\nTL;DR: When peaceful reform failed, Bonifacio started a secret society to win independence by force.\nAndres Bonifacio founded the Katipunan on July 7, 1892, right after Rizal's arrest. Members signed their oath in their own blood. The Spanish discovered the society in August 1896.\nKatipunan: the secret revolutionary society that fought for independence from Spain\nKartilya ng Katipunan: the code of conduct of the Katipunan, written by Emilio Jacinto\nEmilio Jacinto: the youngest leader of the Katipunan, called the Brains of the Katipunan\nKalayaan: the newspaper of the Katipunan, printed only once in 1896\nHow the revolution started:\n1. The Katipunan is founded in 1892\n2. The Katipunan grows quickly after Kalayaan is printed\n3. The Spanish discover the Katipunan in August 1896\n4. Katipuneros tear their cedulas in the Cry of Pugad Lawin\n5. Fighting starts in Manila and nearby provinces\nRemember: The date of the Cry is disputed. Historians argue for August 23 or August 26, 1896.\nQ: Who wrote the Kartilya ng Katipunan?\na) Andres Bonifacio\nb) Emilio Jacinto *\nc) Apolinario Mabini\nd) Jose Rizal\nRecalled: The Cry of Pugad Lawin is also called the Cry of what? A: Balintawak\n\n## Tejeros and Biak-na-Bato\nTL;DR: The revolution split, Aguinaldo won the leadership, and a truce sent him into exile.\nThe Tejeros Convention in March 1897 elected Emilio Aguinaldo as president. Bonifacio was elected Director of the Interior, but Daniel Tirona objected that he was not a lawyer. Bonifacio was executed in May 1897.\nMagdalo: the Katipunan faction in Cavite led by Aguinaldo\nMagdiwang: the Katipunan faction in Cavite that supported Bonifacio\nPact of Biak-na-Bato: the 1897 truce where Aguinaldo agreed to go into exile in Hong Kong\nEvents after Tejeros:\n1. Tejeros Convention elects Aguinaldo\n2. Bonifacio rejects the results\n3. Bonifacio is tried and executed\n4. Pact of Biak-na-Bato is signed\n5. Aguinaldo leaves for Hong Kong\nF: Bonifacio was elected president at Tejeros | Aguinaldo was elected president. Bonifacio got Director of the Interior.\nEssay: Why did the revolution split into two factions?\nModel: Regional loyalty between Magdalo and Magdiwang, the clash between Bonifacio and the Cavite elite, and the dispute at Tejeros over leadership.\n- Name both factions\n- Explain what happened at Tejeros\n- Give one long-term effect",
+  "settings": {
+    "types": {
+      "tf": 1,
+      "mc": 1,
+      "id": 1,
+      "order": 1
+    },
+    "difficulty": "normal",
+    "count": 30,
+    "feedback": "instant",
+    "focus": [],
+    "hidden": [],
+    "hiddenTabs": [],
+    "mockFormat": [],
+    "seed": 1
+  }
+}
