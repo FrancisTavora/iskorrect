@@ -1,10 +1,55 @@
-// Placeholder module for the "Flashcards" tab. Its phase replaces render() and
-// keeps the same exports: id, label, icon, hasContent(pack), render(el, pack, ctx).
+// Flashcards tab: term cards, topic filter, got it / again, progress saved per pack.
+import { h } from './util.js';
+import { shuffle } from '../engine.js';
+
 export const id = 'flashcards';
 export const label = 'Flashcards';
 export const icon = '🗂';
 export const hasContent = (p) => p.topics.some((t) => t.terms.length);
 
 export function render(el, pack, ctx) {
-  el.innerHTML = '<div class="card empty"><h2>Flashcards</h2><p class="muted">Coming soon.</p></div>';
+  const store = ctx.store;
+  const key = (t, c) => t.id + '::' + c.term;
+  const all = pack.topics.flatMap((t) => t.terms.map((c) => ({ ...c, topic: t.id, topicTitle: t.title, k: key(t, c) })));
+  const load = () => store.getProgress(pack.id).flashcards || {};
+  const save = (k, v) => { const p = store.getProgress(pack.id); p.flashcards = { ...(p.flashcards || {}), [k]: v }; store.setProgress(pack.id, p); };
+  let topic = 'all', onlyAgain = false, flipped = false, order = 0, idx = 0;
+  const root = h('div', {});
+  el.replaceChildren(root);
+
+  const deck = () => {
+    const st = load();
+    let d = all.filter((c) => topic === 'all' || c.topic === topic);
+    if (onlyAgain) d = d.filter((c) => st[c.k] !== 'got');
+    return shuffle(d, pack.id + ':fc:' + order);
+  };
+  const draw = () => {
+    const st = load();
+    const scope = all.filter((c) => topic === 'all' || c.topic === topic);
+    const got = scope.filter((c) => st[c.k] === 'got').length;
+    const d = deck();
+    if (idx >= d.length) idx = 0;
+    const c = d[idx];
+    const sel = h('select', { 'aria-label': 'Filter by topic', onchange: (e) => { topic = e.target.value; idx = 0; flipped = false; draw(); } },
+      h('option', { value: 'all' }, 'All topics'), pack.topics.filter((t) => t.terms.length).map((t) => h('option', { value: t.id, selected: t.id === topic }, t.title)));
+    const bar = h('div', { class: 'row' }, sel,
+      h('label', { class: 'small row' }, h('input', { type: 'checkbox', checked: onlyAgain, onchange: (e) => { onlyAgain = e.target.checked; idx = 0; flipped = false; draw(); } }), ' Only cards I haven’t got'),
+      h('button', { class: 'btn small', onclick: () => { order++; idx = 0; flipped = false; draw(); } }, 'Shuffle'),
+      h('button', { class: 'btn small danger', onclick: () => { const p = store.getProgress(pack.id); delete p.flashcards; store.setProgress(pack.id, p); idx = 0; draw(); } }, 'Reset'));
+    const prog = h('div', {}, h('div', { class: 'muted small' }, got + ' of ' + scope.length + ' got it'),
+      h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': scope.length, 'aria-valuenow': got }, h('span', { style: 'width:' + (scope.length ? Math.round(100 * got / scope.length) : 0) + '%' })));
+    if (!c) { root.replaceChildren(bar, prog, h('div', { class: 'card empty' }, h('h2', {}, '🎉 All got it!'), h('p', { class: 'muted' }, 'Nothing left in this set.'))); return; }
+    const mark = (v) => { save(c.k, v); flipped = false; if (v === 'got' && onlyAgain) draw(); else { idx = (idx + 1) % Math.max(deck().length, 1); draw(); } };
+    const flip = () => { flipped = !flipped; draw(); };
+    const card = h('button', { class: 'fcard' + (flipped ? ' back' : ''), onclick: flip, 'aria-label': flipped ? 'Definition: ' + c.def + '. Tap to flip back' : 'Term: ' + c.term + '. Tap to flip' },
+      h('span', { class: 'muted small' }, c.topicTitle + (st[c.k] === 'got' ? ' ✓' : '')),
+      h('span', { class: 'big' }, flipped ? c.def : c.term),
+      h('span', { class: 'muted small' }, flipped ? 'Tap to flip back' : 'Tap to flip'));
+    root.replaceChildren(bar, prog, h('div', { class: 'muted small ctr' }, (idx + 1) + ' / ' + d.length), card,
+      h('div', { class: 'row two' },
+        h('button', { class: 'btn', disabled: !flipped ? '' : null, onclick: () => mark('again') }, '↻ Again'),
+        h('button', { class: 'btn primary', disabled: !flipped ? '' : null, onclick: () => mark('got') }, '✓ Got it')),
+      h('p', { class: 'muted small ctr' }, flipped ? '' : 'Flip the card to rate yourself.'));
+  };
+  draw();
 }
