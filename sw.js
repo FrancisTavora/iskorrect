@@ -1,0 +1,75 @@
+// Service worker: makes the app work offline after the first visit.
+// Cache-first for the app's own files. Bump VERSION whenever any cached file changes.
+// The list must include every file the app loads; tests/pwa.test.js checks that.
+const VERSION = 'iskorrect-v1.0.0';
+const CACHE = VERSION;
+
+const ASSETS = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/app.css',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon.png',
+  'js/app.js',
+  'js/attempts.js',
+  'js/engine.js',
+  'js/exam.js',
+  'js/generator.js',
+  'js/prompt.js',
+  'js/questions.js',
+  'js/rng.js',
+  'js/schema.js',
+  'js/share.js',
+  'js/store.js',
+  'js/tweaks.js',
+  'js/ui/classmates.js',
+  'js/ui/create.js',
+  'js/ui/flashcards.js',
+  'js/ui/learn.js',
+  'js/ui/library.js',
+  'js/ui/practice.js',
+  'js/ui/results.js',
+  'js/ui/reviewer.js',
+  'js/ui/steps.js',
+  'js/ui/tweakbox.js',
+  'js/ui/util.js',
+  'js/ui/written.js',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return; // never intercept other sites
+  event.respondWith(
+    caches.match(req, { ignoreSearch: true }).then((hit) => {
+      if (hit) return hit;
+      return fetch(req).then((res) => {
+        if (res.ok && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      }).catch(() => {
+        // Offline page navigation: fall back to the app shell.
+        if (req.mode === 'navigate') return caches.match('./index.html');
+        return Response.error();
+      });
+    }),
+  );
+});

@@ -64,3 +64,10 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 - "more X" sets that type's weight to 3 (then +2); "fewer X" to 1 (then 0.5). "chapter N" means the Nth topic unless a topic title starts with that number.
 - "only <topics>" skips every other topic; "focus" only makes topics come up twice as often.
 - When the rules don't understand, Phase 7's on-device AI can plug in through `setTweakFallback()`.
+
+## Phase 6: ship it (2026-12-10)
+
+- Offline: `sw.js` precaches the app shell and every `js/` and `css/` file, cache-first. The cache name is `VERSION` in `sw.js`; bump it when a cached file changes. `tests/pwa.test.js` fails if a file is missing from the list.
+- Install: `manifest.webmanifest` with 192 and 512 PNG icons plus a maskable icon. Icons are generated, not hand-drawn.
+- Deploy: `.github/workflows/pages.yml` runs `npm test` and deploys to GitHub Pages on push to `main`. Pages on a private repo needs a paid plan, so the repo must go public for free hosting.
+- `npm test` is now `node --test` (no folder argument). The folder form failed on Node 22.
