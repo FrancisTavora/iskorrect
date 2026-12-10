@@ -32,9 +32,9 @@ export function render(el, pack, ctx) {
   const chips = h('div', { class: 'tweak-now', 'aria-label': 'Current settings' });
 
   const showChips = () => {
-    chips.replaceChildren(...describeSettings(pack.settings, pack).map((c) => h('span', { class: 'chip' }, c)));
+    chips.replaceChildren(...describeSettings(pack.settings, pack).map((c) => h('span', { class: 'tchip' }, c)));
     const stack = undoStacks.get(pack.id);
-    if (stack && stack.length) chips.append(h('button', { type: 'button', class: 'chip btn-chip', onclick: undo, 'aria-label': 'Undo last tweak' }, '↶ Undo'));
+    if (stack && stack.length) chips.append(h('button', { type: 'button', class: 'tchip btn-chip', onclick: undo, 'aria-label': 'Undo last tweak' }, '↶ Undo'));
   };
 
   const showMsg = (m) => {
@@ -43,7 +43,7 @@ export function render(el, pack, ctx) {
     msg.append(h('p', { class: m.ok ? 'ok' : '' }, m.text));
     if (m.examples) {
       msg.append(h('div', { class: 'row tweak-examples' }, m.examples.map((ex) =>
-        h('button', { type: 'button', class: 'chip btn-chip', onclick: () => { input.value = ex; input.focus(); } }, ex))));
+        h('button', { type: 'button', class: 'tchip btn-chip', onclick: () => { input.value = ex; input.focus(); } }, ex))));
     }
   };
 
