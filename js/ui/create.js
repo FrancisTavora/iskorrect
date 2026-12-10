@@ -1,14 +1,15 @@
 // Create screen: paste notes (tier 1, no AI) or use a free chatbot (tier 2).
 import { notesToPack } from '../generator.js'; // Phase 1 may add options; keep this the only call site
-import { normalizePack, extractJson } from '../schema.js';
+import { normalizePack, extractJson, uid } from '../schema.js';
 import { buildPrompt } from '../prompt.js';
 import { store } from '../store.js';
 import { h, toast, copyText } from './util.js';
 
 // Thin integration point with the engine (Phase 1).
 export function makePackFromNotes(text, title) {
-  const pack = normalizePack(notesToPack(text));
+  const pack = normalizePack(notesToPack(text, { id: uid() }));
   if (title) pack.title = title;
+  pack.id = uid(); // always new: pasting the same notes twice must not overwrite a saved reviewer
   return pack;
 }
 
