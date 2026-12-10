@@ -46,3 +46,13 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 - The focus-only mock uses the same format, limited to focus topics. It throws "Pick focus topics first." when there are none.
 - New note labels: `Focus:` (focus topics) and `Classmate:` / `Recalled:` / `CQ:` (classmate questions).
 - `package.json` exists only for `"type": "module"` and `npm test`. Still no dependencies.
+
+## Phase 5: tweaks (2026-12-10)
+
+- `parseTweak(text, pack, settings?)` always returns an object: `ok: false` (with `examples`) instead of `null`, so the UI never has to guess. API in `docs/TWEAKS.md`.
+- Tweaks change `pack.settings` and save the pack; the reviewer re-renders and fires `iskorrect:settings` on `window`. Tabs just read `pack.settings`.
+- The tweak box sits above the tab bar on every reviewer (added to `js/ui/reviewer.js`), so it can bring back hidden tabs.
+- Undo keeps up to 20 earlier settings per pack in memory for this visit only.
+- "more X" sets that type's weight to 3 (then +2); "fewer X" to 1 (then 0.5). "chapter N" means the Nth topic unless a topic title starts with that number.
+- "only <topics>" skips every other topic; "focus" only makes topics come up twice as often.
+- When the rules don't understand, Phase 7's on-device AI can plug in through `setTweakFallback()`.

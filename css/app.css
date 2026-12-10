@@ -42,3 +42,17 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .tabs a.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:calc(100vw - 32px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:20;box-shadow:0 4px 16px #0004}
 /* ===== Phase 3-5 additions go below this line, in their own marked sections ===== */
+/* ---- Phase 5: tweak box ---- */
+.tweak{padding:12px 14px}
+.tweak-label{display:block;font-weight:700;font-size:.9rem;margin-bottom:6px}
+.tweak-row{display:flex;gap:8px;align-items:stretch}
+.tweak-row input[type=text]{margin:0;flex:1;min-width:0;min-height:44px}
+.tweak-msg p{margin:8px 0 0;font-size:.92rem}
+.tweak-msg p.ok{color:var(--ok)}
+.tweak-msg:empty{display:none}
+.tweak-examples{margin-top:8px}
+.tweak-now{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tweak-now:empty{display:none}
+.chip{display:inline-flex;align-items:center;min-height:28px;padding:2px 10px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--muted);font-size:.8rem;line-height:1.3}
+.btn-chip{font:inherit;font-size:.85rem;min-height:36px;cursor:pointer;color:var(--text)}
+.head .btn{flex:none;white-space:nowrap}
