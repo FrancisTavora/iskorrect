@@ -6,6 +6,9 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#4f46e5">
 <title>iskorrect</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -16,5 +19,11 @@
 </header>
 <main id="view"></main>
 <script type="module" src="js/app.js"></script>
+<script>
+  // Offline support: register the service worker (no-op on file:// or without support).
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
 </body>
 </html>
