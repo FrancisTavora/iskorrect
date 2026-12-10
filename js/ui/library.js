@@ -3,6 +3,7 @@ import { store } from '../store.js';
 import { normalizePack, extractJson } from '../schema.js';
 import { makeShareLink, packToJson, download, fileName } from '../share.js';
 import { h, toast, copyText } from './util.js';
+import { libraryCard } from './ai-settings.js'; // Phase 7
 
 export async function importText(text) {
   const raw = JSON.parse(extractJson(text));
@@ -45,6 +46,7 @@ export function render(el) {
         h('h2', {}, 'No reviewers yet'),
         h('p', { class: 'muted' }, 'Paste your notes and get a reviewer that works offline.'),
         h('a', { class: 'btn primary', href: '#/new' }, 'Make your first reviewer')),
+      libraryCard(),
     );
   };
   const item = (p) => h('li', { class: 'card item' },
