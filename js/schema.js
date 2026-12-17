@@ -54,7 +54,9 @@ export function normalizePack(raw, opts = {}) {
     raw = JSON.parse(extractJson(raw));
   }
   if (!raw || typeof raw !== 'object') throw new Error('That is not a reviewer pack.');
-  const topicsIn = arr(raw.topics);
+  let topicsIn = arr(raw.topics);
+  const examsIn = arr(raw.exams).filter((e) => e && typeof e === 'object' && arr(e.items).length);
+  if (!topicsIn.length && examsIn.length) topicsIn = topicsFromExams(examsIn);
   if (!topicsIn.length) throw new Error('The pack has no topics.');
 
   const used = new Set();
@@ -100,6 +102,14 @@ export function normalizePack(raw, opts = {}) {
     .map((e) => ({ prompt: str(e.prompt), model: str(e.model ?? e.answer), checklist: arr(e.checklist).map(str).filter(Boolean), topic: e.topic ? findTopic(e.topic) : '' }))
     .filter((e) => e.prompt);
 
+  const exams = examsIn.map((e, i) => normalizeExam(e, i, findTopic)).filter((e) => e.items.length);
+  const usedExam = new Set();
+  for (const e of exams) { while (usedExam.has(e.id)) e.id += '-2'; usedExam.add(e.id); }
+  const tools = arr(raw.tools)
+    .map((t) => (typeof t === 'string' ? { tool: t } : t))
+    .filter((t) => t && TOOL_IDS.includes(str(t.tool ?? t.id)))
+    .map((t) => ({ tool: str(t.tool ?? t.id), title: str(t.title), presets: arr(t.presets).map((p) => ({ label: str(p && p.label) || 'Example', input: cleanInput(p && p.input) })).filter((p) => p.input != null) }));
+
   const exam = raw.exam && typeof raw.exam === 'object' ? raw.exam : {};
   return {
     format: FORMAT,
@@ -117,6 +127,8 @@ export function normalizePack(raw, opts = {}) {
     topics,
     questions,
     essays,
+    exams,
+    tools: dedupeTools(tools),
     notes: str(raw.notes),
     settings: normalizeSettings(raw.settings, topicIds),
   };
@@ -131,7 +143,7 @@ function normalizeQuestion(q, i, findTopic) {
     type,
     prompt: str(q.prompt ?? q.question),
     why: str(q.why ?? q.explanation),
-    source: ['author', 'classmate', 'ai'].includes(q.source) ? q.source : 'author',
+    source: ['author', 'classmate', 'ai', 'exam'].includes(q.source) ? q.source : 'author',
   };
   if (!out.prompt) return null;
   if (type === 'tf') {
@@ -159,6 +171,93 @@ function normalizeQuestion(q, i, findTopic) {
     if (!out.answer.length) return null;
   }
   return out;
+}
+
+// ---- Exams: real exam papers with problems, figures, answers and solutions ----
+
+// Interactive step-by-step tools a pack can turn on (js/tools/).
+export const TOOL_IDS = ['resistor', 'base', 'kmap', 'truthtable', 'flipflop', 'detector'];
+
+const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0; };
+// Only pictures stored inside the pack (data URLs) are allowed, so a shared
+// pack can never load anything from the internet.
+const safeImg = (v) => (typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '');
+
+function cleanInput(v) {
+  if (v == null) return null;
+  if (typeof v === 'string') return v.slice(0, 2000);
+  if (typeof v !== 'object') return String(v);
+  try { const s = JSON.stringify(v); return s.length > 4000 ? null : JSON.parse(s); } catch { return null; }
+}
+
+function normalizeSee(v) {
+  if (!v) return null;
+  if (typeof v === 'string') return v.trim() ? { text: v.trim().slice(0, 4000) } : null;
+  if (typeof v !== 'object') return null;
+  const tool = str(v.tool);
+  if (tool && TOOL_IDS.includes(tool)) return { tool, input: cleanInput(v.input), text: str(v.text) };
+  return str(v.text) ? { text: str(v.text) } : null;
+}
+
+function dedupeTools(tools) {
+  const out = [];
+  for (const t of tools) {
+    const have = out.find((x) => x.tool === t.tool);
+    if (have) have.presets.push(...t.presets.filter((p) => !have.presets.some((q) => JSON.stringify(q.input) === JSON.stringify(p.input))));
+    else out.push(t);
+  }
+  return out;
+}
+
+function topicsFromExams(exams) {
+  const seen = new Map();
+  for (const e of exams) {
+    for (const it of arr(e.items)) {
+      const name = str(it.topic) || str(it.section) || str(e.name) || 'Exam';
+      if (!seen.has(slug(name))) seen.set(slug(name), { id: slug(name), title: name });
+    }
+  }
+  return [...seen.values()];
+}
+
+export function normalizeExam(e, i, findTopic) {
+  const items = arr(e.items).map((it, k) => {
+    if (!it || typeof it !== 'object') return null;
+    const options = arr(it.options).map(str).filter(Boolean).slice(0, 8);
+    const answer = str(it.answer);
+    let answerIndex = Number.isInteger(it.answerIndex) ? it.answerIndex : -1;
+    if (options.length && answer && answerIndex < 0) answerIndex = letterOrText(answer.replace(/^\(?([A-Ha-h])\)?[.)\s].*$/s, '$1'), options);
+    if (!(answerIndex >= 0 && answerIndex < options.length)) answerIndex = -1;
+    const out = {
+      n: parseInt(it.n, 10) || k + 1,
+      points: num(it.points),
+      section: str(it.section),
+      topic: findTopic(it.topic || it.section || e.name),
+      prompt: str(it.prompt ?? it.question),
+      parts: arr(it.parts).map((p) => ({ label: str(p && p.label), points: num(p && p.points), prompt: str(p && (p.prompt ?? p.question)) })).filter((p) => p.prompt),
+      options,
+      answer,
+      answerIndex,
+      solution: str(it.solution),
+      see: normalizeSee(it.see),
+      figures: arr(it.figures).map((f) => ({ src: safeImg(f && f.src), caption: str(f && f.caption) })).filter((f) => f.src || f.caption),
+      source: ['exam', 'ai', 'author'].includes(it.source) ? it.source : 'exam',
+      answeredBy: ['ai', 'author', 'key', ''].includes(it.answeredBy) ? it.answeredBy : '',
+    };
+    return out.prompt || out.parts.length ? out : null;
+  }).filter(Boolean);
+  const name = str(e.name ?? e.title) || 'Exam ' + (i + 1);
+  return {
+    id: slug(e.id || name) || 'exam-' + (i + 1),
+    name,
+    meta: str(e.meta),
+    points: num(e.points) || items.reduce((a, it) => a + it.points, 0),
+    gradedOver: num(e.gradedOver),
+    minutes: Math.min(600, parseInt(e.minutes, 10) || 0),
+    instructions: arr(e.instructions).map(str).filter(Boolean),
+    sections: arr(e.sections).map((s) => ({ title: str(s && s.title), instructions: str(s && s.instructions) })).filter((s) => s.title),
+    items,
+  };
 }
 
 function letterOrText(v, options) {

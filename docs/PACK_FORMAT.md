@@ -121,3 +121,48 @@ Use `normalizeSettings()` after changing settings; it clamps every value.
 - `why`: the simple explanation for "Review your mistakes".
 - `ref`: what to draw for "See it": `{kind: 'term', term}`, `{kind: 'fact', fact}`, `{kind: 'trap', trap: index}`, `{kind: 'steps', list: index, from, to, highlight?}`, `{kind: 'question', question: id}`. All have `topic`.
 - `source`: `generated`, or the authored question's `author` / `classmate` / `ai`.
+
+## Exam (`pack.exams[]`)
+
+```json
+{
+  "id": "cs-20-exam-3",
+  "name": "CS 20 Exam 3",
+  "meta": "14 problems · 170 points · graded over 100",
+  "points": 170,
+  "gradedOver": 100,
+  "minutes": 0,
+  "instructions": ["This exam has 14 problems…"],
+  "sections": [{ "title": "Latches and Flip-flops", "instructions": "For Items 1-6, write the capital letter…" }],
+  "items": [{
+    "n": 1,
+    "points": 5,
+    "section": "Latches and Flip-flops",
+    "topic": "latches-and-flip-flops",
+    "prompt": "A synchronous sequential circuit… J_{1} = CLK…",
+    "parts": [{ "label": "a", "points": 4, "prompt": "Truth table showing…" }],
+    "options": ["111, 000, 110", "000, 110, 000", "000, 110, 001", "000, 111, 001"],
+    "answer": "C",
+    "answerIndex": 2,
+    "solution": "1. Start at 111.\n2. …\n| Edge | Before | After |\n|---|---|---|\n| 1 | 111 | 000 |",
+    "see": { "tool": "flipflop", "input": { "cfg": [{ "t": "JK", "a": "1", "b": "1" }, { "t": "D", "a": "Q2'" }, { "t": "JK", "a": "Q2", "b": "Q1" }], "start": "111", "n": 3 } },
+    "figures": [{ "src": "data:image/png;base64,…", "caption": "Figure 1: Three flip-flop components" }],
+    "source": "exam",
+    "answeredBy": "ai"
+  }]
+}
+```
+
+- `answer`: text. For choices, a letter (`"B"`, or `"E: 010"` when none of the choices is right). `answerIndex` is worked out from it (-1 when unknown or not one of the options).
+- `solution` and `prompt` are rich text: lines, `1.` and `-` lists, `| a | b |` tables, `**bold**`, `x_{sub}`, `x^{sup}`.
+- `see`: `{ "tool": id, "input": … }` opens a tool, or `{ "text": "…" }`.
+- `figures[].src` must be a `data:image/(png|jpeg|webp|gif);base64,` URL, anything else is dropped.
+- `answeredBy`: `key` (found in the paper), `author` (typed by the user), `ai` (from a chatbot), or empty.
+
+## Tools (`pack.tools[]`)
+
+```json
+[{ "tool": "kmap", "title": "", "presets": [{ "label": "Exam 2 #7", "input": { "vars": 4, "ones": "2 3 5 7", "dcs": "10 11 12 13 14 15" } }] }]
+```
+
+Tool ids and their inputs: `resistor` (string like `"100 | (100 + 100|100)"`), `base` (`{ num, from, to }`), `kmap` (`{ vars, ones, dcs }`), `truthtable` (expression string), `flipflop` (`{ cfg: [{ t, a, b }×3], start, n }`), `detector` (`{ pattern, overlap, mealy, input }`).
