@@ -6,13 +6,15 @@ import * as flashcards from './flashcards.js';
 import * as steps from './steps.js';
 import * as written from './written.js';
 import * as classmates from './classmates.js';
+import * as exams from './exams.js';
+import * as tools from './tools.js';
 import { h } from './util.js';
 import { shareOne } from './library.js';
 import * as tweakbox from './tweakbox.js'; // Phase 5
 import { renderReviewerTools } from './ai-settings.js'; // Phase 7
 
 // Phases 3 to 5 replace the placeholder files; this list stays the same.
-export const MODULES = [learn, practice, flashcards, steps, written, classmates];
+export const MODULES = [exams, learn, practice, flashcards, steps, tools, written, classmates];
 
 export function render(el, id, tab) {
   const pack = store.get(id);

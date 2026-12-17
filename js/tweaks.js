@@ -12,7 +12,7 @@ import { DEFAULT_SETTINGS, QUESTION_TYPES, normalizeSettings } from './schema.js
 
 export const TYPE_NAMES = { tf: 'true or false', mc: 'multiple choice', id: 'identification', order: 'ordering' };
 export const TYPE_SHORT = { tf: 'TF', mc: 'MC', id: 'ID', order: 'ordering' };
-export const TAB_NAMES = { learn: 'Learn', practice: 'Practice', flashcards: 'Flashcards', steps: 'Steps', written: 'Written', classmates: 'From classmates' };
+export const TAB_NAMES = { exams: 'Exams', tools: 'Tools', learn: 'Learn', practice: 'Practice', flashcards: 'Flashcards', steps: 'Steps', written: 'Written', classmates: 'From classmates' };
 
 export const EXAMPLES = [
   'harder, 40 questions, only MC',
@@ -233,6 +233,8 @@ const TAB_RE = {
   steps: 'steps?|walk ?throughs?|step tracer|tracer',
   written: 'written|essays?|problems|written questions',
   classmates: '(?:from )?classmates?(?: questions)?',
+  exams: 'exams?|answer ?keys?|past exams?|exam papers?',
+  tools: 'tools?|calculators?|simulators?',
 };
 const TAB_ALT = Object.values(TAB_RE).join('|');
 const tabOf = (w) => Object.keys(TAB_RE).find((k) => new RegExp('^(?:' + TAB_RE[k] + ')$').test(w));

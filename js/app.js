@@ -5,6 +5,7 @@ import { normalizePack } from './schema.js';
 import * as library from './ui/library.js';
 import * as create from './ui/create.js';
 import * as reviewer from './ui/reviewer.js';
+import * as htmlView from './ui/htmlpack.js';
 import * as aiSettings from './ui/ai-settings.js'; // Phase 7: optional on-device AI
 import { toast } from './ui/util.js';
 
@@ -28,9 +29,12 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme
 async function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   window.scrollTo(0, 0);
+  view.classList.toggle('wide', parts[0] === 'h');
   try {
     if (!parts.length) library.render(view);
     else if (parts[0] === 'new') create.render(view);
+    else if (parts[0] === 'add' && parts[1]) create.render(view, { addTo: decodeURIComponent(parts[1]) });
+    else if (parts[0] === 'h' && parts[1]) htmlView.render(view, decodeURIComponent(parts[1]));
     else if (parts[0] === 'ai') aiSettings.render(view);
     else if (parts[0] === 's' && parts[1]) {
       const pack = await readShareData(parts[1]);
