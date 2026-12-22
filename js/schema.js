@@ -67,6 +67,7 @@ export function normalizePack(raw, opts = {}) {
     return {
       id,
       title: str(t.title) || 'Topic ' + (i + 1),
+      ...(str(t.pages) ? { pages: str(t.pages) } : {}), // where it came from, e.g. "Sorting.pdf, pages 40–72"
       tldr: str(t.tldr),
       tldrAuto: !!t.tldrAuto,
       body: str(t.body),
@@ -130,6 +131,7 @@ export function normalizePack(raw, opts = {}) {
     exams,
     tools: dedupeTools(tools),
     notes: str(raw.notes),
+    ...(str(raw.coverage) ? { coverage: str(raw.coverage).slice(0, 5000) } : {}), // what the professor said the exam covers
     settings: normalizeSettings(raw.settings, topicIds),
   };
 }
@@ -226,7 +228,7 @@ export function normalizeExam(e, i, findTopic) {
     const options = arr(it.options).map(str).filter(Boolean).slice(0, 8);
     const answer = str(it.answer);
     let answerIndex = Number.isInteger(it.answerIndex) ? it.answerIndex : -1;
-    if (options.length && answer && answerIndex < 0) answerIndex = letterOrText(answer.replace(/^\(?([A-Ha-h])\)?[.)\s].*$/s, '$1'), options);
+    if (options.length && answer && answerIndex < 0) answerIndex = letterOrText(answer.replace(/^\(?([A-Ha-h])\)?[.):\s].*$/s, '$1'), options);
     if (!(answerIndex >= 0 && answerIndex < options.length)) answerIndex = -1;
     const out = {
       n: parseInt(it.n, 10) || k + 1,

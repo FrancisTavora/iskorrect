@@ -11,7 +11,7 @@ const RE_PTS_ANY = /[[(]\s*([\d.]+)\s*(?:pts?|points?|marks?)\.?\s*[\])]/i;
 const RE_PART = /^\(([a-z]|[ivx]{1,4})\)\s*(.*)$/;
 const RE_PART_LOOSE = /^([a-z])\)\s+(.*)$/;
 const RE_OPT_START = /^(\*\s*)?\(?([A-Ea-e])[.)]\s+/;
-const RE_SECTION = /^(?:part|section|test|exam\s+part)\s+([0-9]{1,2}|[ivx]{1,5}|[a-e])\b\s*[:.\-–—]?\s*(.*)$/i;
+const RE_SECTION = /^(?:part|section|test|exam\s+part|chapter|unit|lesson|module)\s+([0-9]{1,2}|[ivx]{1,5}|[a-e])\b\s*[:.\-–—]?\s*(.*)$/i;
 const RE_ROMAN = /^([IVX]{1,5})[.)]\s+(.{2,80})$/;
 const RE_CAPTION = /^(figure|fig\.?|table)\s*(\d+)\s*[:.]\s*(.*)$/i;
 const RE_KEY = /^(?:answer\s*key|answers?(?:\s+to\s+.*)?|key\s+to\s+corrections?|answer\s+sheet)\s*[:\-–—]?\s*(.*)$/i;
@@ -41,6 +41,7 @@ export function parseExam(input, opts = {}) {
 
   const out = { title: '', institution: [], instructions: [], points: 0, gradedOver: 0, sections: [], items: [], figures, answerKey: {} };
   const itemX = positioned ? typicalItemX(lines) : null;
+  const itemSize = positioned ? typicalSize(lines) : 0;
   const centerCut = positioned ? marginOf(lines) + 110 : null;
 
   // ---- header: title, institution lines, instructions ----
@@ -103,6 +104,8 @@ export function parseExam(input, opts = {}) {
     // answer key block
     const key = t.match(RE_KEY);
     if (key && (inKey || /key|answers?\s*$|answers?\s*:/i.test(t)) && !RE_ANS.test(t)) {
+      const worked = readWorkedKey(lines.slice(i + 1), out.items);
+      if (worked) { i = lines.length; break; }
       inKey = true;
       readKey(key[1], out.answerKey);
       prevLine = l;
@@ -125,6 +128,16 @@ export function parseExam(input, opts = {}) {
       continue;
     }
 
+    // a bigger, short line between problems is a heading too ("Stacks and Queues")
+    if (itemSize && l.size >= (item ? item.size : itemSize) * 1.15 && t.length < 80 && !RE_ITEM.test(t) && !splitOptions(t) && /^[A-Z]/.test(t) && !/[.?,;:]$/.test(t) && (!item || item.prompt)) {
+      section = { title: t, label: '', instructions: '' };
+      out.sections.push(section);
+      item = null; part = null;
+      target = { obj: section, key: 'instructions' };
+      prevLine = l;
+      continue;
+    }
+
     // new item
     const m = isItemStart(l, lastN, itemX) && t.match(RE_ITEM);
     if (m) {
@@ -136,7 +149,7 @@ export function parseExam(input, opts = {}) {
         const tail = rest.match(/\s*[[(]\s*([\d.]+)\s*(?:pts?|points?|marks?)\.?\s*[\])]\s*$/i);
         if (tail) { points = parseFloat(tail[1]); rest = rest.slice(0, tail.index); }
       }
-      item = { n: parseInt(m[1], 10), points, section: section ? section.title : '', prompt: '', parts: [], options: [], answer: '', solution: '', figures: [], page: l.page, top: l.top };
+      item = { n: parseInt(m[1], 10), points, section: section ? section.title : '', prompt: '', parts: [], options: [], answer: '', solution: '', figures: [], page: l.page, top: l.top, size: l.size || itemSize };
       out.items.push(item);
       lastN = item.n;
       part = null;
@@ -203,9 +216,13 @@ export function parseExam(input, opts = {}) {
     if (inline) { it.answer = clean(inline[1]); it.prompt = it.prompt.slice(0, inline.index).trim(); }
     const k = out.answerKey[it.n];
     if (k && !it.answer) it.answer = k;
+    // "True or False: A stack is LIFO."
+    const tf = !it.options.length && !it.parts.length && it.prompt.match(/^\(?(?:true\s*(?:or|\/)\s*false|t\s*\/\s*f)\)?\s*[:.\-–—]\s*(?=\S)/i);
+    if (tf) { it.prompt = it.prompt.slice(tf[0].length); it.tf = true; }
     it.type = itemType(it);
+    delete it.tf;
     if (it.type === 'mc' && it.answer) {
-      const L = it.answer.trim().match(/^\(?([A-Ea-e])\)?(?:[.)\s]|$)/);
+      const L = it.answer.trim().match(/^\(?([A-Ea-e])\)?(?:[.):\s]|$)/);
       it.answerIndex = L ? L[1].toUpperCase().charCodeAt(0) - 65 : it.options.findIndex((o) => o.toLowerCase() === it.answer.toLowerCase());
       if (!(it.answerIndex >= 0 && it.answerIndex < it.options.length)) it.answerIndex = -1;
     } else it.answerIndex = -1;
@@ -238,14 +255,53 @@ function isItemStart(l, lastN, itemX) {
   if (!m) return false;
   const n = parseInt(m[1], 10);
   if (!(n === lastN + 1 || (lastN === 0 && n <= 3))) return false;
-  if (itemX !== null && typeof l.x === 'number' && Math.abs(l.x - itemX) > 10) return false;
+  if (itemX !== null && typeof l.x === 'number' && Math.abs(l.x - (l.colX || 0) - itemX) > 10) return false;
   if (RE_PAGE.test(clean(l.text))) return false;
+  return true;
+}
+
+// The size most of the text is set in.
+function typicalSize(lines) {
+  const by = {};
+  for (const l of lines) if (l.size) by[l.size] = (by[l.size] || 0) + l.text.length;
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+  return top ? +top[0] : 0;
+}
+
+// An answer key that shows its work: after "ANSWER KEY" each problem number
+// starts a block of several lines. Each block becomes that problem's solution.
+// Returns false for a plain key ("1. B  2. True"), which readKey handles.
+function readWorkedKey(rest, items) {
+  const blocks = [];
+  const before = [];
+  let cur = null;
+  for (const l of rest) {
+    const t = clean(l.text);
+    if (/^[-−–—=_*\s]*end\s+of\b/i.test(t) && t.length < 60) break;
+    const m = t.match(RE_ITEM) || t.match(/^(\d{1,3})\s*[.)]()$/);
+    const n = m ? parseInt(m[1], 10) : 0;
+    if (m && n === (cur ? cur.n + 1 : 1) && items.some((it) => it.n === n)) {
+      cur = { n, lines: m[2].trim() ? [m[2]] : [] };
+      blocks.push(cur);
+    } else (cur ? cur.lines : before).push(l.text.trim());
+  }
+  const total = blocks.reduce((a, b) => a + b.lines.length, 0);
+  if (!blocks.length || total < blocks.length * 1.4) return false;
+  blocks[0].lines.unshift(...before);
+  for (const b of blocks) {
+    const it = items.find((x) => x.n === b.n);
+    // "19. FALSE" then an explanation: the first line is the answer itself
+    const head = b.lines[0] || '';
+    if (b.lines.length > 1 && !it.answer && (b !== blocks[0] || !before.length) && (/^\(?(?:[A-E]|true|false|t|f)\)?(?:[.):\s].{0,60})?$/i.test(head) && (it.options.length > 1 || /^\(?(?:true|false)/i.test(head)) || (it.options.length > 1 && head.length < 60))) { it.answer = clean(head); b.lines.shift(); }
+    else if (b.lines.length === 1 && head.length < 80 && !it.answer) { it.answer = clean(head); b.lines.shift(); }
+    if (!it.solution) it.solution = b.lines.map((s) => s.replace(/ {3,}/g, '   ')).join('\n');
+  }
   return true;
 }
 
 // Most common x of lines that start like "1. " — where item numbers sit.
 function typicalItemX(lines) {
-  const xs = lines.filter((l) => RE_ITEM.test(clean(l.text)) && typeof l.x === 'number').map((l) => Math.round(l.x));
+  const xs = lines.filter((l) => RE_ITEM.test(clean(l.text)) && typeof l.x === 'number').map((l) => Math.round(l.x - (l.colX || 0)));
   if (!xs.length) return null;
   const count = {};
   xs.forEach((x) => (count[x] = (count[x] || 0) + 1));
@@ -294,7 +350,7 @@ function itemType(it) {
   const a = it.answer.toLowerCase();
   const sec = it.section.toLowerCase();
   if (it.options.length >= 2) return 'mc';
-  if (/true|false/.test(sec) || ['true', 'false', 't', 'f'].includes(a)) {
+  if (it.tf || /true|false/.test(sec) || ['true', 'false', 't', 'f'].includes(a)) {
     if (!it.parts.length) { it.options = ['True', 'False']; if (a) it.answer = a[0] === 't' ? 'A' : 'B'; return 'mc'; }
   }
   if (/identification|fill|enumeration/.test(sec)) return 'id';
@@ -327,6 +383,7 @@ function dropRunningLines(pages, positioned) {
 export function findFigures(pages) {
   const figs = [];
   for (const p of pages) {
+    if (p.lines.some((l) => l.colX)) continue; // two columns: a full-width cut would mix them
     const body = p.lines.filter((l) => !l.drop);
     const wide = body.filter((l) => clean(l.text).length > 50);
     const left = wide.length ? Math.min(...wide.map((l) => l.x)) : 50;
@@ -387,5 +444,5 @@ function attachFigures(out) {
     for (const it of out.items) if (it.page < f.page || (it.page === f.page && it.top <= f.capTop)) owner = it;
     if (owner) owner.figures.push(f.id);
   }
-  for (const it of out.items) { delete it.page; delete it.top; }
+  for (const it of out.items) { delete it.page; delete it.top; delete it.size; }
 }

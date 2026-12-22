@@ -6,6 +6,7 @@ import * as library from './ui/library.js';
 import * as create from './ui/create.js';
 import * as reviewer from './ui/reviewer.js';
 import * as htmlView from './ui/htmlpack.js';
+import * as cover from './ui/cover.js';
 import * as aiSettings from './ui/ai-settings.js'; // Phase 7: optional on-device AI
 import { toast } from './ui/util.js';
 
@@ -35,6 +36,7 @@ async function route() {
     else if (parts[0] === 'new') create.render(view);
     else if (parts[0] === 'add' && parts[1]) create.render(view, { addTo: decodeURIComponent(parts[1]) });
     else if (parts[0] === 'h' && parts[1]) htmlView.render(view, decodeURIComponent(parts[1]));
+    else if (parts[0] === 'cover' && parts[1]) cover.render(view, decodeURIComponent(parts[1]));
     else if (parts[0] === 'ai') aiSettings.render(view);
     else if (parts[0] === 's' && parts[1]) {
       const pack = await readShareData(parts[1]);
@@ -49,7 +51,8 @@ async function route() {
   }
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === (parts[0] === 'new' ? 'new' : 'lib')));
 }
-addEventListener('hashchange', route);
+addEventListener('hashchange', () => store.ready().then(route));
 applyTheme();
 aiSettings.init(); // registers the tweak fallback only; loads no AI
-route();
+addEventListener('iskorrect:savefail', () => toast('Could not save: this device is out of space.'));
+store.ready().then(route);

@@ -29,12 +29,30 @@ export function normText(s) {
 }
 
 const words = (s) => normText(s).split(' ').filter((w) => w && !STOP.has(w));
+// Comparing texts is the slow part with big packs, so remember their words.
+const wordSets = new Map();
+function wordSet(s) {
+  let w = wordSets.get(s);
+  if (!w) {
+    if (wordSets.size > 20000) wordSets.clear();
+    w = new Set(words(s));
+    wordSets.set(s, w);
+  }
+  return w;
+}
+// Whole-word match. The plain search first skips nearly all the regex work.
+const remember = (fn) => { const seen = new Map(); return (s) => { let v = seen.get(s); if (v === undefined) { if (seen.size > 20000) seen.clear(); v = fn(s); seen.set(s, v); } return v; }; };
+const lower = remember((s) => s.toLowerCase());
+const normKey = remember((s) => normText(s));
+const hasWord = (text, w) => lower(text).includes(lower(w)) && wordRe(w).test(text);
+const MAX_NOTES = 800; // terms and facts turned into questions at one time
+const MAX_CANDS = 150; // wrong options compared per question; big packs are sampled
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wordRe = (w, flags = 'i') => new RegExp('(^|[^\\p{L}\\p{N}])(' + escapeRe(w) + ')(?=$|[^\\p{L}\\p{N}])', flags + 'u');
 
 function similarity(a, b) {
-  const A = new Set(words(a));
-  const B = new Set(words(b));
+  const A = wordSet(String(a));
+  const B = wordSet(String(b));
   let both = 0;
   for (const w of A) if (B.has(w)) both++;
   const jac = A.size + B.size ? both / (A.size + B.size - both) : 0;
@@ -74,10 +92,19 @@ export function answerVariants(text) {
 // A candidate can carry `cmp`, the text used to judge closeness (for terms,
 // their meaning), and `correctCmp` is the same for the right answer.
 export function pickDistractors(correct, cands, topic, n, difficulty, rng, correctCmp = correct) {
-  const seen = new Set([normText(correct)]);
+  const seen = new Set([normKey(String(correct))]);
   const pool = [];
+  if (cands.length > MAX_CANDS) {
+    // keep the same topic, then an even spread of the rest from a seeded start
+    const own = cands.filter((c) => c.topic === topic).slice(0, MAX_CANDS / 2);
+    const rest = cands.filter((c) => c.topic !== topic);
+    const step = Math.max(1, rest.length / (MAX_CANDS - own.length));
+    const from = rng() * step;
+    cands = own;
+    for (let x = from; x < rest.length && cands.length < MAX_CANDS; x += step) cands.push(rest[Math.floor(x)]);
+  }
   for (const c of cands) {
-    const k = normText(c.text);
+    const k = normKey(String(c.text));
     if (!k || seen.has(k)) continue;
     seen.add(k);
     pool.push({ ...c, sim: similarity(correctCmp, c.cmp ?? c.text), jitter: rng() });
@@ -99,7 +126,7 @@ function maskTerm(def, term) {
 // a name, else the longest meaningful word.
 function blankTarget(fact, termNames, difficulty) {
   const found = termNames
-    .filter((t) => t.length >= 3 && wordRe(t).test(fact))
+    .filter((t) => t.length >= 3 && hasWord(fact, t))
     .sort((a, b) => b.length - a.length)[0];
   if (found) {
     const m = fact.match(wordRe(found));
@@ -127,10 +154,11 @@ function blankTarget(fact, termNames, difficulty) {
 
 function falseFact(fact, topicId, termObjs, rng) {
   // 1) swap a key term for another term of the same kind (closest meaning)
-  const inFact = termObjs.filter((t) => t.term.length >= 3 && wordRe(t.term).test(fact));
+  const inFact = termObjs.filter((t) => t.term.length >= 3 && hasWord(fact, t.term));
   if (inFact.length) {
     const hit = inFact.sort((a, b) => b.term.length - a.term.length)[0];
-    const cands = termObjs.filter((t) => !wordRe(t.term).test(fact) && !wordRe(hit.term).test(t.term)).map((t) => ({ text: t.term, cmp: t.def, topic: t.topic }));
+    const near = termObjs.length > 400 ? termObjs.filter((t) => t.topic === topicId || t.topic === hit.topic).concat(termObjs.slice(0, 200)) : termObjs;
+    const cands = near.filter((t) => !hasWord(fact, t.term) && !hasWord(t.term, hit.term)).map((t) => ({ text: t.term, cmp: t.def, topic: t.topic }));
     const [other] = pickDistractors(hit.term, cands, topicId, 1, 'hard', rng, hit.def);
     if (other) return { text: fact.replace(wordRe(hit.term), '$1' + other), changed: hit.term, to: other };
   }
@@ -169,6 +197,13 @@ export function questionPool(pack, settings) {
   const allTermNames = allTermObjs.map((x) => x.term);
   const stepCands = pack.topics.flatMap((t) => t.steps.flatMap((l) => l.items.map((it) => ({ text: it, topic: t.id }))));
 
+  // A whole book has thousands of notes, and asking about all of them would
+  // stall a phone. Each topic then gives a seeded share, so "New questions"
+  // brings up different ones.
+  const notes = topics.reduce((a, t) => a + t.terms.length + t.facts.length, 0);
+  const share = notes > MAX_NOTES ? Math.max(3, Math.ceil(MAX_NOTES / topics.length / 2)) : Infinity;
+  const some = (t, kind) => (t[kind].length > share ? new Set(shuffle(t[kind].map((_, i) => i), makeRng(seed, 'share', kind, t.id)).slice(0, share)) : null);
+
   const out = [];
   const ids = new Set();
   const add = (q, key) => {
@@ -186,7 +221,9 @@ export function questionPool(pack, settings) {
   for (const t of topics) {
 
     // --- terms
+    const useTerm = some(t, 'terms');
     t.terms.forEach((x, i) => {
+      if (useTerm && !useTerm.has(i)) return;
       const src = 'term:' + t.id + ':' + i;
       const ref = { kind: 'term', topic: t.id, term: x.term };
       const why = x.term + ': ' + x.def;
@@ -204,7 +241,7 @@ export function questionPool(pack, settings) {
       add({ topic: t.id, type: 'tf', kind: 'term', prompt: '"' + x.term + '" means: ' + x.def, answer: true, why: 'True. ' + why, ref, src, source: 'generated' }, src + ':tf1');
       r = rngFor(src, 'tf-false');
       // a meaning that does not name the term itself (that would give it away)
-      const [otherDef] = pickDistractors(x.def, defCands.filter((d) => !answerVariants(x.term).some((v) => wordRe(v).test(d.text))), t.id, 1, diff, r);
+      const [otherDef] = pickDistractors(x.def, defCands.filter((d) => !answerVariants(x.term).some((v) => hasWord(d.text, v))), t.id, 1, diff, r);
       if (otherDef) {
         const owner = allTermObjs.find((y) => y.def === otherDef);
         add({ topic: t.id, type: 'tf', kind: 'term', prompt: '"' + x.term + '" means: ' + otherDef, answer: false, why: 'False. ' + why + (owner ? '. That meaning is ' + owner.term + '.' : ''), ref, src, source: 'generated' }, src + ':tf0');
@@ -212,7 +249,9 @@ export function questionPool(pack, settings) {
     });
 
     // --- facts
+    const useFact = some(t, 'facts');
     t.facts.forEach((f, i) => {
+      if (useFact && !useFact.has(i)) return;
       const src = 'fact:' + t.id + ':' + i;
       const ref = { kind: 'fact', topic: t.id, fact: f };
       // "It needs O(n) memory" means little alone: say what "it" is, unless
@@ -231,7 +270,7 @@ export function questionPool(pack, settings) {
       if (b.isTerm) {
         r = rngFor(src, 'mc-fill');
         const own = allTermObjs.find((y) => y.term.toLowerCase() === b.text.toLowerCase());
-        const wrong = pickDistractors(b.text, termCands.filter((c) => !wordRe(c.text).test(f)), t.id, nOpts - 1, diff, r, own ? own.def : b.text);
+        const wrong = pickDistractors(b.text, termCands.filter((c) => !hasWord(f, c.text)), t.id, nOpts - 1, diff, r, own ? own.def : b.text);
         if (wrong.length >= 2) add(mc({ topic: t.id, kind: 'fill', prompt: 'Fill in the blank: ' + prompt, why: f, ref, src, source: 'generated' }, b.text, wrong, r), src + ':mc-fill');
       }
     });

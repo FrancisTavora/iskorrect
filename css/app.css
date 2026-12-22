@@ -251,3 +251,24 @@ select{font:inherit;color:var(--text);background:var(--card);border:1px solid va
 .html-frame{display:block;width:100%;height:calc(100vh - 170px);min-height:480px;border:1px solid var(--line);border-radius:12px;background:#fff}
 .ex-found .item{margin-bottom:8px}
 main.wide{max-width:none}
+
+/* v1.3: any file in, what's covered */
+.drop{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;width:100%;min-height:120px;padding:18px;margin-bottom:12px;border:2px dashed var(--accent);border-radius:14px;background:var(--bg);color:var(--text);font:inherit;text-align:center;cursor:pointer}
+.drop b{font-size:1.1rem}
+.drop.over{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.drop:disabled{opacity:.5;cursor:default}
+.btn:disabled{opacity:.5;cursor:default}
+.reading{margin-bottom:12px}
+.reading p{margin:0 0 4px}
+.card>h2:first-child{margin-top:0;font-size:1.1rem}
+.cover-said p{margin:10px 0 0}
+.cover details{margin-top:12px}
+.cover summary,.not-covered>summary{cursor:pointer;font-weight:600;min-height:32px}
+.cover-list{max-height:340px;overflow-y:auto;margin-top:8px}
+.cover-row{display:flex;gap:10px;align-items:center;min-height:40px;padding:4px 0}
+.cover-row input{flex:none;width:20px;height:20px;accent-color:var(--accent)}
+.cover-file{font-weight:700;font-size:.85rem;color:var(--accent);margin:10px 0 2px}
+.cover-link{color:var(--muted)}
+.not-covered{margin-top:16px}
+.topic .rich{overflow-wrap:anywhere}
+.card ul.ex-found{padding-left:0}

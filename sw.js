@@ -1,12 +1,15 @@
 // Service worker: makes the app work offline after the first visit.
 // Cache-first for the app's own files. Bump VERSION whenever any cached file changes.
 // The list must include every file the app loads; tests/pwa.test.js checks that.
-const VERSION = 'iskorrect-v1.2.0';
+const VERSION = 'iskorrect-v1.3.0';
 const CACHE = VERSION;
 // Phase 7: the WebLLM library (pinned version, from the CDN) is kept here after the
 // user turns on-device AI on, so AI also works offline. Survives VERSION bumps.
 // Model files are cached by WebLLM itself (its own caches, never deleted here).
 const AI_LIB = 'iskorrect-ailib';
+// The picture reader (vendor/tesseract/, about 7 MB) is kept here the first time
+// it is needed, so installing the app stays small. Rename when those files change.
+const OCR = 'iskorrect-ocr-7.0.0';
 const AI_CDN = 'https://cdn.jsdelivr.net/npm/';
 
 const ASSETS = [
@@ -32,6 +35,10 @@ const ASSETS = [
   'js/share.js',
   'js/store.js',
   'js/tweaks.js',
+  'js/coverage.js',
+  'js/docparse.js',
+  'js/ui/cover.js',
+  'js/ui/ocr.js',
   'js/ui/ai-settings.js',
   'js/ui/classmates.js',
   'js/ui/create.js',
@@ -67,7 +74,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('iskorrect-') && k !== CACHE && k !== AI_LIB).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('iskorrect-') && k !== CACHE && k !== AI_LIB && k !== OCR).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -90,7 +97,7 @@ self.addEventListener('fetch', (event) => {
       return fetch(req).then((res) => {
         if (res.ok && res.type === 'basic') {
           const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy));
+          caches.open(url.pathname.includes('/vendor/tesseract/') ? OCR : CACHE).then((cache) => cache.put(req, copy));
         }
         return res;
       }).catch(() => {

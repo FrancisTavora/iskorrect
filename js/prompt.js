@@ -44,7 +44,7 @@ Reply with ONLY the JSON in one code block. No extra words. Use this shape (exam
 ${JSON.stringify(EXAMPLE, null, 1)}
 
 MY NOTES:
-${notes.trim() || '(paste your notes here)'}
+${notes.trim() || '(in the file I attached. If there is no file, ask me to paste my notes here.)'}
 `;
 }
 

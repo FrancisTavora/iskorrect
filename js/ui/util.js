@@ -14,8 +14,9 @@ export function h(tag, attrs = {}, ...kids) {
 
 export function toast(msg) {
   const t = h('div', { class: 'toast', role: 'status' }, msg);
+  document.querySelector('.toast')?.remove();
   document.body.append(t);
-  setTimeout(() => t.remove(), 2600);
+  setTimeout(() => t.remove(), Math.max(2600, msg.length * 60));
 }
 
 export async function copyText(text) {

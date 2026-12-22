@@ -10,6 +10,7 @@ export async function importText(text) {
   const raw = JSON.parse(extractJson(text));
   const fresh = normalizePack({ ...raw, id: '' }); // always a new copy
   store.save(fresh);
+  await store.flush();
   return fresh;
 }
 
@@ -51,7 +52,7 @@ export function render(el) {
       file,
       (packs.length || htmls.length) ? h('ul', { class: 'list' }, packs.map(item), htmls.map(htmlItem)) : h('div', { class: 'card empty' },
         h('h2', {}, 'No reviewers yet'),
-        h('p', { class: 'muted' }, 'Paste your notes and get a reviewer that works offline.'),
+        h('p', { class: 'muted' }, 'Add your PDFs or paste your notes and get a reviewer that works offline.'),
         h('a', { class: 'btn primary', href: '#/new' }, 'Make your first reviewer')),
       h('p', { class: 'muted small' }, 'Import takes reviewer files (.json) and HTML reviewers (.html), like ones made with the exam-reviewer skill.'),
       libraryCard(),
@@ -65,7 +66,7 @@ export function render(el) {
       h('button', { class: 'btn small danger', onclick: () => { if (confirm('Delete "' + x.title + '" from this device?')) { htmlStore.remove(x.id); draw(); } } }, 'Delete')));
   const item = (p) => h('li', { class: 'card item' },
     h('a', { class: 'title', href: '#/r/' + p.id }, p.title),
-    h('div', { class: 'muted small' }, [p.subject, p.topics.length + ' topics', p.questions.length + ' questions'].filter(Boolean).join(' · ')),
+    h('div', { class: 'muted small' }, [p.subject, p.topics.length + ' topics', p.questions.length && p.questions.length + ' questions'].filter(Boolean).join(' · ')),
     h('div', { class: 'row' },
       h('button', { class: 'btn small', onclick: () => download(fileName(p), packToJson(p)) }, 'Export'),
       h('button', { class: 'btn small', onclick: () => shareOne(p) }, 'Share'),
