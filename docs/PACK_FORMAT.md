@@ -27,6 +27,7 @@ Any pack, including one a chatbot wrote, goes through `normalizePack()` before u
 
 - `id`: content-based (a hash of the notes, or of the topics), so the same notes give the same id. Pass `opts.id` to `notesToPack()` to choose your own.
 - `exam.format`: the real exam's sections in order. `type` is one of `tf`, `mc`, `id`, `order`. Fill-in-the-blank counts as `id`.
+- `coverage` (optional): what the professor said the exam covers. The topics outside it are in `settings.hidden`.
 - `focus`: topic ids to drill first. The Learn tab shows them in the "Focus" callout.
 
 ## Topic
@@ -47,6 +48,7 @@ Any pack, including one a chatbot wrote, goes through `normalizePack()` before u
 }
 ```
 
+- `pages` (optional): where the topic came from, for example `"Sorting.pdf, slides 40–72"`.
 - `tldrAuto: true` means the generator guessed the TL;DR from the first fact, so the UI can mark it.
 - `steps`: each list has at least 2 items, in the right order.
 

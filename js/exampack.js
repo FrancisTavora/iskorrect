@@ -29,7 +29,7 @@ export function examFromParsed(parsed, figureSrc = {}) {
       answer: it.answer,
       answerIndex: it.answerIndex,
       solution: it.solution || '',
-      answeredBy: it.answer ? 'key' : '',
+      answeredBy: it.answer || it.solution ? 'key' : '',
       figures: (it.figures || []).map((id) => figs[id] && { src: figureSrc[id] || '', caption: figs[id].caption }).filter(Boolean),
     })),
   };

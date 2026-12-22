@@ -1,6 +1,6 @@
 # iskorrect
 
-A free reviewer app. Paste your notes or import your past exams and get an interactive reviewer: an answer key for real exams, learn tab, practice and mock exams, flashcards, step-by-step walkthroughs and tools, and essay practice.
+A free reviewer app. Add your PDFs (slides, handouts, books, reviewers, past exams), photos or notes and get an interactive reviewer: an answer key for real exams, learn tab, practice and mock exams, flashcards, step-by-step walkthroughs and tools, and essay practice.
 
 - No account, no backend, no subscription.
 - Works offline after the first visit, and can be installed to your home screen.
@@ -9,13 +9,29 @@ A free reviewer app. Paste your notes or import your past exams and get an inter
 
 ## Three ways to make a reviewer
 
-1. **No AI (default).** Paste notes in **New**. Headings become topics, `Term: meaning` lines become key terms, numbered lists become step walkthroughs, and sentences become facts. Labels such as `TL;DR:`, `Remember:`, `Edge:`, `T:`/`F:`, `Q:`/`A:`, `Essay:` and `Exam: 20 TF 15 MC` are recognized.
-2. **Any free chatbot.** In **New**, tap **Copy prompt**, paste it into any free AI chat, then paste the JSON reply back into iskorrect.
+1. **No AI (default).** In **New**, choose files or paste notes. See "Any PDF, any size" below. In pasted notes, headings become topics, `Term: meaning` lines become key terms, numbered lists become step walkthroughs, and sentences become facts. Labels such as `TL;DR:`, `Remember:`, `Edge:`, `T:`/`F:`, `Q:`/`A:`, `Essay:` and `Exam: 20 TF 15 MC` are recognized.
+2. **Any free chatbot.** In **New**, tap **Copy prompt**, paste it into any free AI chat (with your PDF attached if you like), then paste the JSON reply back into iskorrect.
 3. **Optional on-device AI.** Off by default. In the Library, tap **On-device AI**, pick a model (Small, about 1 GB, or Better, about 2.5 GB) and download it once. It runs in your browser through WebGPU (recent Chrome or Edge, Chrome on Android), so it is free and private. It adds TL;DRs, edge cases and traps to a reviewer, and helps the tweak box with requests the rules don't understand. Nothing AI-related loads until you turn it on.
+
+## Any PDF, any size
+
+Pick any file in **New** and iskorrect works out what it is: lessons, an exam, or both. You can change it with **Read as**. Everything happens on your device.
+
+- **Slides**: slide titles become topics, and lines repeated by animations are kept once.
+- **Handouts and books**: headings become topics. Two-column pages are read one column at a time.
+- **Reviewers with problems**: they become an exam, with the worked answers from the back as solutions.
+- **Pictures**: scans, photos, and slides whose words are drawn as shapes go through a built-in picture reader. It downloads once (about 7 MB) the first time it is needed, then works offline. It reads printed English letters well; handwriting mostly does not work.
+- **Big files**: pages are read one at a time, so a 1,200-page, 200 MB PDF does not fill the phone's memory. You can cancel, or skip the pictures.
+
+PowerPoint and Word files: save them as PDF first.
+
+## What's covered
+
+Under **What's covered?**, add a screenshot of your prof's post (for example in Google Classroom) or type it: "Stacks to AVL Trees, except heaps", "Chapters 3 to 5", "mula stacks hanggang trees". Only those topics are quizzed, everything between the two ends included. iskorrect shows how it read the post, and you can tick topics by hand. Change it later from the line under the reviewer's title. Topics left out stay in Learn under "Not covered".
 
 ## Past exams and sample exams
 
-In **New → Import an exam**, pick one or more exam PDFs (or paste the exam text). iskorrect reads them on your device, with no AI:
+Add one or more exam PDFs in **New** (or paste the exam text). iskorrect reads them on your device, with no AI:
 
 - the title, instructions, total points and "graded over"
 - parts like `Part 1 : Number Systems` or `I. True or False`
@@ -26,8 +42,6 @@ In **New → Import an exam**, pick one or more exam PDFs (or paste the exam tex
 The **Exams** tab is the answer key: quiz mode, "Show answer and solution", a "See it" visual, your own answer with points you give yourself, and a timed exam mode scored over the exam's own "graded over".
 
 iskorrect can't solve problems by itself. To get answers and step-by-step solutions for free, tap **Get answers with a free chatbot**: copy the prompt (it uses the exam-reviewer method), paste it into any AI chat with the exam PDF attached, and paste the reply back. The same reply can add lessons, flashcards, practice questions and tools. You can also type answers in yourself. Once one person has the answers, **Share** gives classmates the whole reviewer, free.
-
-Scanned exams (photos of paper) have no text to read yet, so use a chatbot for those.
 
 **Tools** are interactive step-by-step tracers you can open on your own input: resistor networks, base conversion, K-map minimizer, truth tables, flip-flop circuits and pattern-detector state machines. A problem's "See it" can open one already set up for that problem.
 
@@ -77,7 +91,8 @@ GitHub Pages on a private repo needs a paid GitHub plan. To publish for free, ma
 - `js/`: pure logic with no DOM access (engine, questions, exams, tweaks, storage). Tested in Node.
 - `js/ui/`: one file per screen or tab.
 - `js/tools/`: the step-by-step tools (pure logic, drawing, and their screens).
-- `vendor/pdfjs/`: pdf.js 4.10.38 (Apache 2.0), used to read exam PDFs offline.
+- `vendor/pdfjs/`: pdf.js 4.10.38 (Apache 2.0), used to read PDFs offline.
+- `vendor/tesseract/`: Tesseract.js 7.0.0 and its English data (Apache 2.0), the picture reader.
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline support and install.
 - `samples/`: example notes with the reviewers they produce.
 - `docs/`: decisions, plan, and format notes. Start with `docs/DECISIONS.md`.

@@ -16,6 +16,8 @@ import { renderReviewerTools } from './ai-settings.js'; // Phase 7
 // Phases 3 to 5 replace the placeholder files; this list stays the same.
 export const MODULES = [exams, learn, practice, flashcards, steps, tools, written, classmates];
 
+const coverText = (p) => '🎯 ' + (p.settings.hidden.length ? 'Covers ' + (p.topics.length - p.settings.hidden.length) + ' of ' + p.topics.length + ' topics' : 'Covers all ' + p.topics.length + ' topics') + ' · Change';
+
 export function render(el, id, tab) {
   const pack = store.get(id);
   if (!pack) {
@@ -31,7 +33,8 @@ export function render(el, id, tab) {
   const nav = h('nav', { class: 'tabs', 'aria-label': 'Sections' }, mods.map((m) =>
     h('a', { href: '#/r/' + id + '/' + m.id, class: m === active ? 'on' : '', 'aria-current': m === active ? 'page' : null }, h('span', { 'aria-hidden': 'true' }, m.icon), m.label)));
   el.replaceChildren(h('div', { class: 'screen' },
-    h('div', { class: 'head' }, h('div', {}, h('h1', {}, pack.title), pack.subject && h('div', { class: 'muted small' }, pack.subject)),
+    h('div', { class: 'head' }, h('div', {}, h('h1', {}, pack.title), pack.subject && h('div', { class: 'muted small' }, pack.subject),
+      h('div', { class: 'row small' }, pack.topics.length > 1 && h('a', { class: 'cover-link', href: '#/cover/' + id }, coverText(pack)), h('a', { class: 'cover-link', href: '#/add/' + id }, '+ Add files'))),
       h('button', { class: 'btn small', onclick: () => shareOne(pack) }, 'Share')),
     tweak, ai, nav, body));
   tweakbox.render(tweak, pack, { store, reload: () => render(el, id, tab) }); // Phase 5

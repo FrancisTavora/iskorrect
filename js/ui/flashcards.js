@@ -10,7 +10,8 @@ export const hasContent = (p) => p.topics.some((t) => t.terms.length);
 export function render(el, pack, ctx) {
   const store = ctx.store;
   const key = (t, c) => t.id + '::' + c.term;
-  const all = pack.topics.flatMap((t) => t.terms.map((c) => ({ ...c, topic: t.id, topicTitle: t.title, k: key(t, c) })));
+  const skip = new Set(pack.settings?.hidden || []); // topics the exam does not cover
+  const all = pack.topics.filter((t) => !skip.has(t.id)).flatMap((t) => t.terms.map((c) => ({ ...c, topic: t.id, topicTitle: t.title, k: key(t, c) })));
   const load = () => store.getProgress(pack.id).flashcards || {};
   const save = (k, v) => { const p = store.getProgress(pack.id); p.flashcards = { ...(p.flashcards || {}), [k]: v }; store.setProgress(pack.id, p); };
   let topic = 'all', onlyAgain = false, flipped = false, order = 0, idx = 0;
@@ -31,7 +32,7 @@ export function render(el, pack, ctx) {
     if (idx >= d.length) idx = 0;
     const c = d[idx];
     const sel = h('select', { 'aria-label': 'Filter by topic', onchange: (e) => { topic = e.target.value; idx = 0; flipped = false; draw(); } },
-      h('option', { value: 'all' }, 'All topics'), pack.topics.filter((t) => t.terms.length).map((t) => h('option', { value: t.id, selected: t.id === topic }, t.title)));
+      h('option', { value: 'all' }, 'All topics'), pack.topics.filter((t) => t.terms.length && !skip.has(t.id)).map((t) => h('option', { value: t.id, selected: t.id === topic }, t.title)));
     const bar = h('div', { class: 'row' }, sel,
       h('label', { class: 'small row' }, h('input', { type: 'checkbox', checked: onlyAgain, onchange: (e) => { onlyAgain = e.target.checked; idx = 0; flipped = false; draw(); } }), ' Only cards I haven’t got'),
       h('button', { class: 'btn small', onclick: () => { order++; idx = 0; flipped = false; draw(); } }, 'Shuffle'),

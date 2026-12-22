@@ -576,7 +576,7 @@ export function describeSettings(settings, pack) {
   else if (!allSame) out.push(on.map((k) => TYPE_SHORT[k] + (s.types[k] > 1 ? '+' : s.types[k] < 1 ? '−' : '')).join(' · '));
   const t = new Map(((pack && pack.topics) || []).map((x) => [x.id, x.title]));
   if (s.focus.length) out.push('Focus: ' + s.focus.map((id) => t.get(id) || id).join(', '));
-  if (s.hidden.length) out.push('Skipping: ' + s.hidden.map((id) => t.get(id) || id).join(', '));
+  if (s.hidden.length) out.push('Skipping: ' + (s.hidden.length > 3 ? s.hidden.length + ' topics' : s.hidden.map((id) => t.get(id) || id).join(', ')));
   if (s.mockFormat.length) out.push('Mock: ' + s.mockFormat.map((f) => f.count + ' ' + TYPE_SHORT[f.type]).join(' + '));
   if (s.hiddenTabs.length) out.push('Hidden: ' + s.hiddenTabs.map((k) => TAB_NAMES[k] || k).join(', '));
   return out;
