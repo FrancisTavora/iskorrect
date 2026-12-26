@@ -6,6 +6,7 @@ import {
 } from '../ai.js';
 import { setTweakFallback } from './tweakbox.js';
 import { h, toast } from './util.js';
+import { setTop } from './chrome.js';
 
 let support = null; // cached checkSupport() result
 const getSupport = () => (support ||= checkSupport());
@@ -25,6 +26,7 @@ export function init() {
 
 // ---------- #/ai screen ----------
 export function render(el) {
+  setTop({ title: 'On-device AI', back: '#/settings' });
   const root = h('div', { class: 'screen' });
   el.replaceChildren(root);
   let busy = false;
@@ -60,7 +62,7 @@ export function render(el) {
         : h('div', { class: 'card' },
           h('h2', {}, 'Not available on this device'),
           h('p', { class: 'muted' }, sup.reason),
-          h('p', { class: 'muted small' }, 'You can still use "Use a free chatbot" on the New screen for AI help.')),
+          h('p', { class: 'muted small' }, 'You can still use a free chatbot from the New screen for AI help.')),
     );
   };
 
@@ -154,13 +156,4 @@ export function renderReviewerTools(el, pack, ctx) {
     flash.set(pack.id, { ok: true, text: 'Removed what the AI added.' });
     ctx.reload();
   }
-}
-
-// ---------- Library link ----------
-export function libraryCard() {
-  const on = aiReady();
-  return h('a', { class: 'card ai-link', href: '#/ai' },
-    h('span', { 'aria-hidden': 'true' }, '✨'),
-    h('span', {}, h('b', {}, 'On-device AI: ' + (on ? 'on' : 'off')), h('br'),
-      h('span', { class: 'muted small' }, on ? 'Free, private, runs in your browser.' : 'Optional. Free and private. Tap to set up.')));
 }

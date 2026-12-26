@@ -2,22 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10141d" media="(prefers-color-scheme: dark)">
 <title>iskorrect</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="#/">iskorrect</a>
-  <nav class="topnav"><a data-nav="lib" href="#/">Library</a><a data-nav="new" href="#/new">New</a></nav>
-  <button id="theme" class="icon" type="button" aria-label="Switch theme">🌙</button>
-</header>
-<main id="view"></main>
+<header class="top" id="top"></header>
+<main id="view" tabindex="-1"></main>
+<nav class="bar-nav" id="tabs" aria-label="Sections" hidden></nav>
 <script type="module" src="js/app.js"></script>
 <script>
   // Offline support: register the service worker (no-op on file:// or without support).

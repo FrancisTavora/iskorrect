@@ -1,5 +1,6 @@
-// Reviewer screen: header + tab bar showing only modules the pack has content for.
+// One reviewer: overview, study tabs (only those it has content for), quiz.
 import { store } from '../store.js';
+import * as overview from './overview.js';
 import * as learn from './learn.js';
 import * as practice from './practice.js';
 import * as flashcards from './flashcards.js';
@@ -9,36 +10,57 @@ import * as classmates from './classmates.js';
 import * as exams from './exams.js';
 import * as tools from './tools.js';
 import { h } from './util.js';
-import { shareOne } from './library.js';
+import { setTop, setTabs, iconButton } from './chrome.js';
+import { packMenu } from './manage.js';
 import * as tweakbox from './tweakbox.js'; // Phase 5
 import { renderReviewerTools } from './ai-settings.js'; // Phase 7
 
-// Phases 3 to 5 replace the placeholder files; this list stays the same.
 export const MODULES = [exams, learn, practice, flashcards, steps, tools, written, classmates];
+const IN_BAR = 4; // tabs next to Overview; the rest are on the overview
+const SHORT = { flashcards: 'Cards', classmates: 'Classmates' };
+const QUIZ = { custom: 'Custom quiz', mock: 'Mock exam', quiz: 'Quiz' }; // screens under Practice
 
-const coverText = (p) => '🎯 ' + (p.settings.hidden.length ? 'Covers ' + (p.topics.length - p.settings.hidden.length) + ' of ' + p.topics.length + ' topics' : 'Covers all ' + p.topics.length + ' topics') + ' · Change';
-
-export function render(el, id, tab) {
+export function render(el, id, tab, arg) {
   const pack = store.get(id);
   if (!pack) {
-    el.replaceChildren(h('div', { class: 'screen' }, h('div', { class: 'card empty' }, h('h2', {}, 'Reviewer not found'), h('p', { class: 'muted' }, 'It may have been deleted from this device.'), h('a', { class: 'btn primary', href: '#/' }, 'Back to library'))));
+    el.replaceChildren(h('div', { class: 'card empty' }, h('h2', {}, 'Reviewer not found'), h('p', { class: 'muted' }, 'It may have been deleted from this device.'), h('a', { class: 'btn primary', href: '#/' }, 'Go home')));
     return;
   }
+  const base = '#/r/' + encodeURIComponent(id);
+  const reload = () => render(el, id, tab, arg);
+  const ctx = { store, reload };
   const hidden = pack.settings?.hiddenTabs || [];
   const mods = MODULES.filter((m) => m.hasContent(pack) && !hidden.includes(m.id));
-  const active = mods.find((m) => m.id === tab) || mods[0];
-  const body = h('div', { class: 'module', id: 'module' });
-  const tweak = h('div', { class: 'tweak-slot' }); // Phase 5: tweak box
-  const ai = h('div', { class: 'ai-slot' }); // Phase 7: shows only when on-device AI is on
-  const nav = h('nav', { class: 'tabs', 'aria-label': 'Sections' }, mods.map((m) =>
-    h('a', { href: '#/r/' + id + '/' + m.id, class: m === active ? 'on' : '', 'aria-current': m === active ? 'page' : null }, h('span', { 'aria-hidden': 'true' }, m.icon), m.label)));
-  el.replaceChildren(h('div', { class: 'screen' },
-    h('div', { class: 'head' }, h('div', {}, h('h1', {}, pack.title), pack.subject && h('div', { class: 'muted small' }, pack.subject),
-      h('div', { class: 'row small' }, pack.topics.length > 1 && h('a', { class: 'cover-link', href: '#/cover/' + id }, coverText(pack)), h('a', { class: 'cover-link', href: '#/add/' + id }, '+ Add files'))),
-      h('button', { class: 'btn small', onclick: () => shareOne(pack) }, 'Share')),
-    tweak, ai, nav, body));
-  tweakbox.render(tweak, pack, { store, reload: () => render(el, id, tab) }); // Phase 5
-  renderReviewerTools(ai, pack, { store, reload: () => render(el, id, tab) }); // Phase 7
-  if (!active) { body.append(h('div', { class: 'card empty' }, h('p', { class: 'muted' }, 'This reviewer has nothing to show yet.'))); return; }
-  active.render(body, pack, { store, reload: () => render(el, id, tab) });
+  const seen = store.getProgress(id);
+  try { store.setProgress(id, { ...seen, seen: new Date().toISOString() }); } catch { /* full: only the order on Home suffers */ }
+
+  if (tab === 'quiz') { setTabs(null); practice.renderQuiz(el, pack, ctx); return; }
+
+  const active = mods.find((m) => m.id === tab);
+  const title = tab === 'customize' ? 'Customize' : QUIZ[tab] || (active ? active.label : '');
+  const menu = iconButton('more', 'Options', { onclick: () => packMenu(store.get(id), { onChange: reload, onDelete: () => { location.hash = '#/'; } }) });
+  setTop({ title, back: QUIZ[tab] ? base + '/practice' : title ? base : '#/', actions: tab === 'customize' ? [] : [menu] });
+
+  const bar = mods.slice(0, IN_BAR);
+  const on = QUIZ[tab] ? 'practice' : active?.id;
+  setTabs([{ icon: 'home', label: 'Overview', href: base, on: !on || !bar.some((m) => m.id === on) },
+    ...bar.map((m) => ({ icon: m.id, label: SHORT[m.id] || m.label, href: base + '/' + m.id, on: m.id === on }))]);
+
+  const body = h('div', { class: 'screen', id: 'module' });
+  el.replaceChildren(body);
+  if (tab === 'customize') customize(body, pack, ctx, base);
+  else if (tab === 'custom' || tab === 'mock') practice.renderSetup(body, pack, ctx, tab);
+  else if (active) active.render(body, pack, ctx, arg);
+  else overview.render(body, pack, ctx, mods);
+}
+
+function customize(el, pack, ctx, base) {
+  const tweak = h('div', {});
+  const ai = h('div', {}); // shows only when on-device AI is on
+  el.replaceChildren(
+    h('p', { class: 'muted' }, 'Changes apply to every quiz in this reviewer.'),
+    tweak, ai,
+    h('div', { class: 'row' }, h('a', { class: 'btn', href: base }, 'Done')));
+  tweakbox.render(tweak, pack, ctx);
+  renderReviewerTools(ai, pack, ctx);
 }

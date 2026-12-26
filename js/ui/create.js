@@ -4,6 +4,9 @@ import { normalizePack, extractJson, uid } from '../schema.js';
 import { buildPrompt } from '../prompt.js';
 import { store } from '../store.js';
 import { h, toast, copyText } from './util.js';
+import { icon } from './icons.js';
+import { setTop } from './chrome.js';
+import { isReviewerFile, importReviewerFile } from './library.js';
 import { analyzeDoc, analyzeText, packFromDocs, addDocs } from '../docparse.js';
 import { coverPanel, applyCover } from './cover.js';
 
@@ -15,28 +18,22 @@ export function makePackFromNotes(text, title) {
   return pack;
 }
 
+const ACCEPT = '.pdf,application/pdf,.txt,.md,text/plain,text/markdown,image/*,.json,.html';
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
+
+// Files picked but not saved yet stay here, so leaving the screen by accident
+// (or to check something) does not throw away a long read.
+let kept = null;
 
 export function render(el, opts = {}) {
   const addTo = opts.addTo ? store.get(opts.addTo) : null;
-  let tab = 'files';
+  if (opts.addTo && !addTo) { location.replace('#/'); return; }
+  setTop({ title: addTo ? 'Add files' : opts.bot ? 'Use a free chatbot' : 'New reviewer', back: addTo ? '#/r/' + encodeURIComponent(addTo.id) : opts.bot ? '#/new' : '#/' });
+  if (!addTo && !opts.bot && kept?.dirty()) { el.replaceChildren(kept.root); return; }
   const root = h('div', { class: 'screen' });
   el.replaceChildren(root);
 
-  const draw = () => {
-    root.replaceChildren(...[
-      h('h1', {}, addTo ? 'Add to "' + addTo.title + '"' : 'New reviewer'),
-      !addTo && h('div', { class: 'seg', role: 'tablist' },
-        segBtn('files', 'My files and notes'),
-        segBtn('bot', 'Use a free chatbot')),
-      tab === 'files' ? files.view : botView(),
-    ].filter(Boolean));
-  };
-  const segBtn = (id, text) =>
-    h('button', { role: 'tab', 'aria-selected': String(tab === id), class: tab === id ? 'on' : '', onclick: () => { tab = id; draw(); } }, text);
-
-  let notes = '', pasted = '';
-  const save = async (pack, to = '') => {
+  const save = async (pack) => {
     try {
       store.save(pack);
       await store.flush();
@@ -45,13 +42,19 @@ export function render(el, opts = {}) {
       return false;
     }
     store.keep();
-    toast('Saved to your library');
-    location.hash = '#/r/' + pack.id + to;
+    kept = null;
+    toast(addTo ? 'Added' : 'Your reviewer is ready');
+    location.hash = '#/r/' + encodeURIComponent(pack.id);
     return true;
   };
 
   // ---- one place for everything: PDFs of any size, pictures, text files, pasted notes ----
-  const files = filesView();
+  if (opts.bot) root.append(botView());
+  else {
+    const files = filesView();
+    root.append(files.view);
+    if (!addTo) kept = { root, dirty: files.dirty };
+  }
   function filesView() {
     const found = []; // [{ name, file, kind, read: { pages, pictures, unread } | text, doc }]
     const cover = { text: '', off: new Set() };
@@ -61,17 +64,37 @@ export function render(el, opts = {}) {
     const err = h('p', { class: 'error', role: 'alert' });
     const list = h('ul', { class: 'list ex-found' });
     const progress = h('div', { class: 'reading', hidden: true });
-    const input = h('input', { type: 'file', accept: '.pdf,application/pdf,.txt,.md,text/plain,text/markdown,image/*', multiple: true, hidden: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; add(fs); } });
-    const drop = h('button', { class: 'drop', type: 'button', onclick: () => input.click() },
-      h('b', {}, '📄 Choose files'), h('span', { class: 'muted small' }, 'Slides, handouts, books, reviewers, past exams, photos of notes. Big ones are fine, and you can pick several.'));
-    const ta = h('textarea', { rows: 5, 'aria-label': 'Notes', placeholder: 'Or paste notes or exam questions here.\n\n# Topic\nTerm: meaning' });
-    const name = h('input', { type: 'text', placeholder: 'Name (optional)', 'aria-label': 'Reviewer name' });
-    const make = h('button', { class: 'btn primary', type: 'button', onclick: finish }, addTo ? 'Add to reviewer' : 'Make reviewer');
+    const input = h('input', { type: 'file', accept: ACCEPT, multiple: true, hidden: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; add(fs); } });
+    const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; add(fs); } });
+    const dropText = h('span', {}, h('b', {}, 'Choose files'), h('span', { class: 'small' }, 'Modules, slides, handouts, past exams. Pick as many as you like.'));
+    const drop = h('button', { class: 'drop', type: 'button', onclick: () => input.click() }, icon('file', 28), dropText);
+    const ta = h('textarea', { rows: 7, 'aria-label': 'Notes', placeholder: 'Paste notes or exam questions here.\n\nTip: write key terms like this\nOsmosis: water moving through a membrane' });
+    const photoBtn = h('button', { class: 'btn', type: 'button', onclick: () => camera.click() }, icon('camera', 20), 'Take a photo');
+    const pasteBtn = h('button', { class: 'btn', type: 'button', onclick: () => { ta.hidden = false; pasteBtn.hidden = true; ta.focus(); } }, icon('paste', 20), 'Paste notes');
+    ta.hidden = true;
+    const name = h('input', { type: 'text', id: 'new-name', placeholder: 'Leave empty to name it for you' });
+    const date = h('input', { type: 'date', class: 'date', id: 'new-date' });
+    const make = h('button', { class: 'btn primary', type: 'button', onclick: finish }, addTo ? 'Add to reviewer' : 'Make my reviewer');
     const panel = coverPanel(cover);
-    const coverCard = h('div', { class: 'card' }, h('h2', {}, '🎯 What’s covered? ', h('span', { class: 'muted small' }, '(optional)')), panel.el);
+    const examCard = h('details', { class: 'card fold' }, h('summary', {}, icon('target'), h('span', {}, h('b', {}, 'About your exam'), h('span', { class: 'muted small' }, 'Optional. Date and what’s covered'))),
+      h('label', { class: 'pq-label', for: 'new-date' }, 'When is it?'), date,
+      h('div', { class: 'pq-label' }, 'What does it cover?'), panel.el);
+    const after = h('div', { hidden: true }); // shown once there is something to make a reviewer from
+    const start = h('div', { class: 'new-other' },
+      h('a', { class: 'card linkrow', href: '#/new/chatbot' }, icon('chat'), h('span', {}, h('b', {}, 'Use a free chatbot instead'), h('span', { class: 'muted small' }, 'Richer lessons. Copy a prompt, paste the reply back.')), icon('next', 18)),
+      h('p', { class: 'muted small' }, 'Got a reviewer from a classmate? Choose that file above and it opens right away.'));
+    const reset = h('button', { class: 'linkish small', type: 'button', onclick: () => { if (confirm('Remove these files and notes?')) { kept = null; render(el, opts); } } }, 'Start over');
+    // Only what matters now is on screen.
+    function sync() {
+      const some = found.length > 0 || ta.value.trim().length > 0;
+      after.hidden = !some;
+      start.hidden = some || !!addTo;
+      drop.classList.toggle('slim', found.length > 0);
+      dropText.replaceChildren(h('b', {}, found.length ? 'Add more files' : 'Choose files'), ...(found.length ? [] : [h('span', { class: 'small' }, 'Modules, slides, handouts, past exams. Pick as many as you like.')]));
+    }
 
     let wait = 0;
-    ta.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(readTyped, 400); });
+    ta.addEventListener('input', () => { sync(); clearTimeout(wait); wait = setTimeout(readTyped, 400); });
     function readTyped() {
       clearTimeout(wait);
       typed = null;
@@ -105,6 +128,7 @@ export function render(el, opts = {}) {
       ].filter(Boolean).join(' · ') || 'Nothing found this way';
     };
     function drawList() {
+      sync();
       list.replaceChildren(...found.map((f) => h('li', { class: 'card item' },
         h('div', { class: 'title' }, f.name),
         h('div', { class: 'muted small' }, summary(f)),
@@ -127,7 +151,7 @@ export function render(el, opts = {}) {
           canStop && h('button', { class: 'btn small', type: 'button', onclick: () => job?.stop.abort() }, 'Skip the pictures'),
           h('button', { class: 'btn small danger', type: 'button', onclick: () => job?.cancel.abort(new DOMException('cancelled', 'AbortError')) }, 'Cancel')));
     }
-    const setBusy = (on) => { make.disabled = drop.disabled = on; if (!on) { progress.hidden = true; progress.replaceChildren(); } };
+    const setBusy = (on) => { make.disabled = drop.disabled = photoBtn.disabled = pasteBtn.disabled = on; if (!on) { progress.hidden = true; progress.replaceChildren(); } };
 
     async function add(picked) {
       if (job || !picked.length) return;
@@ -138,9 +162,21 @@ export function render(el, opts = {}) {
       try { awake = await navigator.wakeLock?.request('screen'); } catch { /* only a nicety */ }
       let usedPictures = false;
       const problems = [];
+      let opened = '';
       for (const f of picked) {
         if (job.cancel.signal.aborted) break;
         try {
+          if (/\.(json|html?)$/i.test(f.name)) { // a reviewer someone made, not study material
+            const text = await f.text();
+            if (isReviewerFile(f.name, text)) {
+              if (addTo) throw new Error(f.name + ' is a reviewer already. Open it from New instead.');
+              let to;
+              try { to = await importReviewerFile(f.name, text); } catch { throw new Error(f.name + ' is not a reviewer file I can open.'); }
+              toast('Added to your reviewers');
+              opened = to;
+              continue;
+            }
+          }
           const entry = { name: f.name, file: f, kind: 'auto' };
           if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
             const { readPdf } = await import('./pdfimport.js');
@@ -153,7 +189,7 @@ export function render(el, opts = {}) {
             const page = await readImage(f);
             if (!page.lines.length) throw new Error('No words found in ' + f.name + '.');
             const text = page.lines.map((l) => l.text).join('\n');
-            if (!addTo && isPost(text)) { panel.useText(text); toast(f.name + ' looks like an announcement, so I used it for "What’s covered".'); continue; }
+            if (!addTo && isPost(text)) { panel.useText(text); examCard.open = true; toast(f.name + ' looks like an announcement, so I used it for "What’s covered".'); continue; }
             entry.read = { pages: [page], pictures: 1, unread: 0 };
           } else if (/\.(txt|md|markdown)$/i.test(f.name) || /^text\//.test(f.type)) entry.text = await f.text();
           else throw new Error(f.name + ' is not a file I can read. Save it as a PDF first' + (/\.(pptx?|docx?|odt|odp)$/i.test(f.name) ? ' (File, then Export or Download as PDF).' : '.'));
@@ -171,6 +207,7 @@ export function render(el, opts = {}) {
       err.textContent = problems.join(' ');
       drawList();
       refresh();
+      if (opened && !found.length && !problems.length && root.isConnected) location.hash = opened;
     }
 
     async function finish() {
@@ -186,43 +223,48 @@ export function render(el, opts = {}) {
           f.doc.figureSrc = await cropFigures(f.file, f.doc.exam.figures, step);
         }
         let pack = addTo ? addDocs(addTo, ds) : applyCover(packFromDocs(ds, { title: name.value.trim() }), cover);
-        const lessons = ds.some((d) => d.topics.length);
-        await save(pack, lessons && !addTo ? '/learn' : ds.some((d) => d.exam) ? '/exams' : '');
+        if (!addTo && date.value) pack.exam = { ...(pack.exam || { format: [] }), date: date.value };
+        await save(pack);
       } catch (x) { err.textContent = x.message || 'Could not make a reviewer from that.'; }
       setBusy(false);
     }
 
     // Drag and drop on a computer
+    after.append(...[
+      !addTo && h('div', { class: 'card' }, h('label', { class: 'pq-label first', for: 'new-name' }, 'Name'), name),
+      !addTo && examCard,
+      h('div', { class: 'sticky-go' }, make),
+      !addTo && h('p', { class: 'ctr' }, reset)].filter(Boolean));
     const view = h('div', {},
-      h('div', { class: 'card' }, drop, input, progress, list, err, ta, !addTo && name,
-        h('p', { class: 'muted small' }, 'Everything is read on your device. Nothing is uploaded, and no AI is used.')),
-      !addTo && coverCard,
-      h('div', { class: 'row' }, make));
+      h('h1', {}, addTo ? 'Add to ' + addTo.title : 'What are you studying?'),
+      drop, input, camera, progress, err, list,
+      h('div', { class: 'row two' }, photoBtn, pasteBtn), ta,
+      h('p', { class: 'muted small' }, 'Read on this device. Nothing is uploaded.'),
+      start, after);
+    sync();
     for (const type of ['dragover', 'dragenter']) view.addEventListener(type, (e) => { e.preventDefault(); drop.classList.add('over'); });
     view.addEventListener('dragleave', () => drop.classList.remove('over'));
     view.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); add([...e.dataTransfer.files]); });
-    return { view };
+    return { view, dirty: () => !!job || found.length > 0 || ta.value.trim().length > 0 };
   }
 
   function botView() {
     const err = h('p', { class: 'error', role: 'alert' });
-    const nta = h('textarea', { rows: 6, placeholder: 'Paste your notes, or leave this empty and attach your PDF in the chatbot', 'aria-label': 'Notes for the prompt', oninput: (e) => (notes = e.target.value) });
-    nta.value = notes;
-    const pta = h('textarea', { rows: 6, placeholder: 'Paste the chatbot reply here', 'aria-label': 'Chatbot reply', oninput: (e) => (pasted = e.target.value) });
-    pasted && (pta.value = pasted);
-    return h('div', { class: 'card' },
-      h('p', { class: 'muted' }, 'Step 1: copy the prompt. Step 2: paste it into any free AI chat, with your PDF attached if you have one. Step 3: paste its reply below.'),
-      nta,
-      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: async () => toast((await copyText(buildPrompt(notes))) ? 'Prompt copied' : 'Could not copy. Select and copy it by hand.') }, 'Copy prompt')),
-      h('hr'),
-      pta, err,
-      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => {
-        err.textContent = '';
-        try { save(normalizePack({ ...JSON.parse(extractJson(pasted)), id: '' })); }
-        catch (e) { err.textContent = e instanceof SyntaxError ? 'That reply is not valid JSON. Ask the chatbot to resend only the JSON.' : e.message; }
-      } }, 'Make reviewer')));
+    const nta = h('textarea', { rows: 5, placeholder: 'Paste your notes. Or leave this empty and attach your file in the chatbot.', 'aria-label': 'Notes for the prompt' });
+    const pta = h('textarea', { rows: 5, placeholder: 'Paste the whole reply here', 'aria-label': 'Chatbot reply' });
+    return h('div', {},
+      h('p', { class: 'muted' }, 'ChatGPT, Gemini, Claude or any other AI chat can write the lessons for you, on its free plan.'),
+      h('section', { class: 'card' }, h('h2', {}, '1. Copy the prompt'), nta,
+        h('button', { class: 'btn primary', type: 'button', onclick: async () => toast((await copyText(buildPrompt(nta.value))) ? 'Prompt copied' : 'Could not copy. Select and copy it by hand.') }, 'Copy prompt')),
+      h('section', { class: 'card' }, h('h2', {}, '2. Paste it in the chatbot'), h('p', { class: 'muted' }, 'Attach your PDF there too if you have one. Then copy its whole reply.')),
+      h('section', { class: 'card' }, h('h2', {}, '3. Paste the reply'), pta, err,
+        h('button', { class: 'btn primary', type: 'button', onclick: () => {
+          err.textContent = '';
+          if (!pta.value.trim()) { err.textContent = 'Paste the chatbot’s reply first.'; return; }
+          try { save(normalizePack({ ...JSON.parse(extractJson(pta.value)), id: '' })); }
+          catch (e) { err.textContent = e instanceof SyntaxError ? 'That reply is cut off or not in the right format. Tell the chatbot "send only the JSON in one code block", then paste again.' : e.message; }
+        } }, 'Make my reviewer')));
   }
-  draw();
 }
 
 // A picture dropped with the study files that is really the professor's post:
