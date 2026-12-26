@@ -4,7 +4,8 @@ import { normalizePack, extractJson, uid } from '../schema.js';
 import { buildPrompt } from '../prompt.js';
 import { store } from '../store.js';
 import { h, toast, copyText } from './util.js';
-import { analyzeDoc, analyzeText, packFromDocs, addDocs } from '../docparse.js';
+import { analyzeText, packFromDocs, addDocs } from '../docparse.js';
+import { ACCEPT, readStudyFile, analyzeEntry } from './readfile.js';
 import { coverPanel, applyCover } from './cover.js';
 
 // Thin integration point with the engine (Phase 1).
@@ -61,7 +62,7 @@ export function render(el, opts = {}) {
     const err = h('p', { class: 'error', role: 'alert' });
     const list = h('ul', { class: 'list ex-found' });
     const progress = h('div', { class: 'reading', hidden: true });
-    const input = h('input', { type: 'file', accept: '.pdf,application/pdf,.txt,.md,text/plain,text/markdown,image/*', multiple: true, hidden: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; add(fs); } });
+    const input = h('input', { type: 'file', accept: ACCEPT, multiple: true, hidden: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; add(fs); } });
     const drop = h('button', { class: 'drop', type: 'button', onclick: () => input.click() },
       h('b', {}, '📄 Choose files'), h('span', { class: 'muted small' }, 'Slides, handouts, books, reviewers, past exams, photos of notes. Big ones are fine, and you can pick several.'));
     const ta = h('textarea', { rows: 5, 'aria-label': 'Notes', placeholder: 'Or paste notes or exam questions here.\n\n# Topic\nTerm: meaning' });
@@ -90,14 +91,13 @@ export function render(el, opts = {}) {
     }
 
     const understand = (f) => {
-      const o = { name: f.name, kind: f.kind };
-      f.doc = f.text != null ? analyzeText(f.text, o) : analyzeDoc(f.read.pages, o);
+      f.doc = analyzeEntry(f);
     };
     const summary = (f) => {
       const d = f.doc;
       const terms = d.topics.reduce((a, t) => a + t.terms.length, 0);
       const answers = d.exam ? d.exam.items.filter((it) => it.answer || it.solution).length : 0;
-      return [
+      return d.note || [
         d.pages ? plural(d.pages, d.slides ? 'slide' : 'page') : '',
         d.topics.length ? plural(d.topics.length, 'topic') : '',
         terms ? plural(terms, 'key term') : '',
@@ -111,7 +111,7 @@ export function render(el, opts = {}) {
         !f.doc.topics.length && !f.doc.exam && h('p', { class: 'error' }, f.kind === 'exam' ? 'No numbered problems found. Try reading it as lessons.' : 'Not enough text to make lessons. Try reading it as an exam.'),
         f.read?.unread > 0 && h('p', { class: 'error' }, plural(f.read.unread, 'page') + ' with words inside pictures not read yet.'),
         h('div', { class: 'row' },
-          h('select', { 'aria-label': 'Read ' + f.name + ' as', onchange: (e) => { f.kind = e.target.value; try { understand(f); } catch (x) { err.textContent = x.message; } drawList(); refresh(); } },
+          !f.code && h('select', { 'aria-label': 'Read ' + f.name + ' as', onchange: (e) => { f.kind = e.target.value; try { understand(f); } catch (x) { err.textContent = x.message; } drawList(); refresh(); } },
             [['auto', 'Detected: ' + ({ lessons: 'lessons', exam: 'exam', mixed: 'lessons + problems' })[f.auto]], ['lessons', 'Read as lessons'], ['exam', 'Read as an exam']].map(([v, t]) => h('option', { value: v, selected: v === f.kind }, t))),
           f.read?.unread > 0 && f.file && h('button', { class: 'btn small', type: 'button', onclick: () => { found.splice(found.indexOf(f), 1); drawList(); add([f.file]); } }, 'Read them'),
           h('button', { class: 'btn small danger', type: 'button', onclick: () => { found.splice(found.indexOf(f), 1); drawList(); refresh(); } }, 'Remove')))));
@@ -141,27 +141,20 @@ export function render(el, opts = {}) {
       for (const f of picked) {
         if (job.cancel.signal.aborted) break;
         try {
-          const entry = { name: f.name, file: f, kind: 'auto' };
-          if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
-            const { readPdf } = await import('./pdfimport.js');
-            entry.read = await readPdf(f, { onStep: step, stop: job.stop.signal, cancel: job.cancel.signal });
-            usedPictures ||= entry.read.pictures > 0;
-          } else if (/^image\//.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name)) {
-            step({ text: 'Reading ' + f.name });
-            const { readImage } = await import('./ocr.js');
-            usedPictures = true;
-            const page = await readImage(f);
-            if (!page.lines.length) throw new Error('No words found in ' + f.name + '.');
-            const text = page.lines.map((l) => l.text).join('\n');
-            if (!addTo && isPost(text)) { panel.useText(text); toast(f.name + ' looks like an announcement, so I used it for "What’s covered".'); continue; }
-            entry.read = { pages: [page], pictures: 1, unread: 0 };
-          } else if (/\.(txt|md|markdown)$/i.test(f.name) || /^text\//.test(f.type)) entry.text = await f.text();
-          else throw new Error(f.name + ' is not a file I can read. Save it as a PDF first' + (/\.(pptx?|docx?|odt|odp)$/i.test(f.name) ? ' (File, then Export or Download as PDF).' : '.'));
-          step({ text: 'Sorting ' + f.name + ' into topics' });
-          await new Promise((r) => setTimeout(r, 30)); // let that show first
-          understand(entry);
-          entry.auto = entry.doc.kind;
-          found.push(entry);
+          const entries = await readStudyFile(f, { step, stop: job.stop.signal, cancel: job.cancel.signal });
+          if (entries.note) problems.push(entries.note);
+          for (const entry of entries) {
+            usedPictures ||= entry.read?.pictures > 0;
+            if (entry.photo && !addTo) {
+              const text = entry.read.pages[0].lines.map((l) => l.text).join('\n');
+              if (isPost(text)) { panel.useText(text); toast(entry.name + ' looks like an announcement, so I used it for "What’s covered".'); continue; }
+            }
+            step({ text: 'Sorting ' + entry.name + ' into topics' });
+            await new Promise((r) => setTimeout(r, 30)); // let that show first
+            understand(entry);
+            entry.auto = entry.doc.kind;
+            found.push(entry);
+          }
         } catch (x) { if (x?.name !== 'AbortError') problems.push(x?.message || 'Could not read ' + f.name + '.'); }
       }
       job = null;
