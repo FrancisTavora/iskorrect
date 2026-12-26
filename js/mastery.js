@@ -121,8 +121,10 @@ export function quickQuiz(pack, progress, { count = QUICK, topic = null, turn = 
     if (!groups.has(q.topic)) groups.set(q.topic, []);
     groups.get(q.topic).push(q);
   }
-  // Variety: the type used least so far goes first.
+  // The type used least so far goes first, and stronger questions (a lower
+  // `tier`, when the question maker gives one) before plain ones.
   const used = { tf: 0, mc: 0, id: 0, order: 0 };
+  const cost = (q) => used[q.type] / (types[q.type] || 1) + (q.tier ?? 1);
   for (const strict of [true, false]) {
     const open = new Set(groups.keys());
     while (out.length < count && open.size) {
@@ -131,7 +133,7 @@ export function quickQuiz(pack, progress, { count = QUICK, topic = null, turn = 
       const k = list.find((x) => (r -= lv.get(x) || 1) < 0) ?? list.at(-1);
       const cands = groups.get(k).filter((q) => !ids.has(q.id) && !(strict && q.src && srcs.has(q.src)));
       if (!cands.length) { open.delete(k); continue; }
-      const q = cands.reduce((a, b) => (used[b.type] / (types[b.type] || 1) < used[a.type] / (types[a.type] || 1) ? b : a));
+      const q = cands.reduce((a, b) => (cost(b) < cost(a) ? b : a));
       used[q.type]++;
       take(q);
     }
