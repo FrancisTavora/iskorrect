@@ -15,6 +15,8 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // A sentence never ends on one of these, so the rest of it is missing.
 export const DANGLING = /(?:^|\s)(?:an?|the|of|to|in|on|at|by|for|from|with|without|and|or|but|nor|is|are|was|were|be|been|being|has|have|had|that|which|who|whose|as|if|than|then|its|their|his|her|my|our|your|these|those|not|cannot|will|may|might|must|should|would|could|into|onto|between|among|because|when|where|while|until|unless|modified|existing|different|each|every|e\.g\.?|i\.e\.?|such as|several|various|exactly|so|we|he|she|they|i|using|called|via|per|about|over|under|there is|there are)[,.;]?$/i;
 const VERB = /\b(?:is|are|was|were|has|have|had|can|cannot|must|should|will|does|do|did|may|uses?|used|contains?|consists?|requires?|means|refers|denotes?|represents?|allows?|provides?|returns?|takes?|takes|makes?|gives?|runs?|sorts?|stores?|occurs?|becomes?|depends?|determines?|produces?|creates?|causes?|includes?|follows?|finds?|merges?|divides?|works?|needs?|keeps?|moves?|performs?|switch(?:es)?|accepts?|computes?|helps?|leads?|led|began|became|wrote|founded|established|won|invented|discovered|found|made|built|converts?|absorbs?|releases?|contributes?|explores?|visits?|yields?|assumes?|removes?|reduces?|increases?|decreases?|happens?|carries|covers?|holds?|shows?|grows?|changes?|points?|belongs?|supports?|inherits?|extends?|overrides?|compares?|checks?|measures?|describes?|defines?|controls?|affects?|prevents?|forms?|spreads?|signed|declared|died|discusses|lies|lives?|serves?|exists?|remains?|results?|started|ended|killed|joined)\b/i;
+// Any other verb, in a full sentence: "The heart pumps blood to ..."
+const PLAIN_VERB = /^(?:The|An?|Each|Every)\s(?:(?!of\b)[\p{L}-]+\s){1,2}\p{Ll}{3,}(?:s|ed)\s(?:the|an?|to|by|in|into|on|from|with|through|\p{Ll}+ly|blood|water|energy)\b.*\.$/u;
 // Talks about the page, the class or the reader instead of the subject.
 const ABOUT_PAGE = /\b(?:(?:is|are) shown in|now (?:contains?|has|have|holds?|points?|becomes?)|as (?:shown|illustrated|seen)|(?:shown|illustrated|figure|diagram|table|example|picture|image|list(?:ed)?|code|snippet|formula|equation|array|theorems?|graph|problem)s? (?:below|above|on the (?:left|right|next))|(?:above|following|given|previous|next|this|our) (?:figure|diagram|table|examples?|picture|image|code|snippet|formula|equation|array|graph|slide|lesson|section|handout|lecture|module|sample|exercise|problem|expressions?|decimal values)|see (?:the )?(?:figure|table|page|slide|also|following)|previously|we (?:will|have|discussed|saw|now)|let(?:'|’|ʼ)?s|let us|recall|click|https?:|www\.|prepared by|all rights reserved|students? will|by the end of|at the end of (?:the|this) (?:session|lesson|chapter|lecture)|in (?:the|this) (?:above )?example|good luck|submit|take note|as mentioned|mentioned above|discussed (?:above|below|later|earlier)|later on|hint|this (?:scenario|case|problem|approach|way|example|manner|purpose)|these cases|(?:in|from|on) the \w+ (?:below|above)|we already)\b|(?:^|,\s)this\b/i;
 const TO_READER = /\b(?:you|your|yours|yourself|i|me|my|cmsc ?\d+|don['’ʼ]?t have to|make sure|feel free|please)\b/i;
@@ -42,7 +44,7 @@ export function soundFact(s) {
 export function strictFact(s) {
   s = String(s).trim();
   const n = words(s).length;
-  return soundFact(s) && n >= 5 && n <= 45 && (/^[“"(]?\p{Lu}/u.test(s) || /^\p{Ll}\w*[._(]/u.test(s)) && VERB.test(s)
+  return soundFact(s) && n >= 5 && n <= 45 && (/^[“"(]?\p{Lu}/u.test(s) || /^\p{Ll}\w*[._(]/u.test(s)) && (VERB.test(s.replace(/\p{Lu}\p{L}*/gu, '')) || PLAIN_VERB.test(s)) && !/\p{L}- \p{L}/u.test(s)
     && !LOOSE_START.test(s) && !isCommand(s) && !isObjective(s) && !ABOUT_PAGE.test(s) && !TO_READER.test(s)
     // a heading run into its text, or a condition followed by an order
     && !/\p{Ll}\)? (?:The|An|In|If|It|This|These|From|To|For|When|Convert|We|You)\s/u.test(s) && !isCommand(s.replace(/^(?:If|When|After|Before|While|Under|\w+ing)\b.*?,\s*/, ''))
@@ -50,7 +52,7 @@ export function strictFact(s) {
     && !/\w \)|\w\( |\b(\w) [−–+-] \1\b/.test(s)
     && !/^[^:]{1,40}:\s*\(/.test(s) && !/[●○■▪•→⇒?]|\.{3}|…|->/.test(s) && !/^(?:[\p{Lu}\d][\p{Lu}\d]+\s){3}/u.test(s)
     // the verb has to have a subject: "Uses a single hash function" has none
-    && !/^(?:Uses|Contains|Consists|Requires|Means|Refers|Denotes|Represents|Allows|Provides|Returns|Takes|Makes|Gives|Runs|Stores|Occurs|Becomes|Depends|Determines|Produces|Creates|Causes|Includes|Follows|Finds|Works|Needs|Keeps|Moves|Performs|Computes|Helps|Contributes|Converts|Shows|Alters|Holds|Adds|Used|Added|Needed|Obtained|Implemented|Based|Given|Is|Are|Was|Were|Has|Have|Can|May|Will|Must|Should|Does|Do|Of|Than|Be|Been|Not)\s/.test(s);
+    && !/^(?:Uses|Passes|Has|Works|Contains|Consists|Requires|Means|Refers|Denotes|Represents|Allows|Provides|Returns|Takes|Makes|Gives|Runs|Stores|Occurs|Becomes|Depends|Determines|Produces|Creates|Causes|Includes|Follows|Finds|Works|Needs|Keeps|Moves|Performs|Computes|Helps|Contributes|Converts|Shows|Alters|Holds|Adds|Used|Added|Needed|Obtained|Implemented|Based|Given|Is|Are|Was|Were|Has|Have|Can|May|Will|Must|Should|Does|Do|Of|Than|Be|Been|Not)\s/.test(s);
 }
 
 // Words that head a line but name nothing.
@@ -67,7 +69,7 @@ export function soundTerm(term, def) {
 }
 
 export function strictTerm(term, def) {
-  return soundTerm(term, def) && !/\b(?:two|three|four|five|connecting|having)$/i.test(def) && words(def).length >= 3 && !/^(?:of|to|that|which|who|has|have|must|should|can|will|may)\b/i.test(def)
+  return soundTerm(term, def) && !/\p{L}- \p{L}/u.test(def) && !/\b(?:two|three|four|five|connecting|having)$/i.test(def) && words(def).length >= 3 && !/^(?:of|to|that|which|who|has|have|must|should|can|will|may)\b/i.test(def)
     && !TO_READER.test(def) && !ABOUT_PAGE.test(def) && !/^[^a-z]*$/.test(def) && !/^\(/.test(def)
     // "insert – O(1) delete min – O(n)": two entries run together
     && !/\s[–—]\s\S+\s*(?:\S+\s*){0,3}[–—]\s/.test(' ' + def) && !/\s[–—-]\s*O\(/.test(def);
