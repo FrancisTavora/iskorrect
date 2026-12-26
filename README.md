@@ -11,7 +11,15 @@ A free reviewer app. Add your PDFs (slides, handouts, books, reviewers, past exa
 
 1. **No AI (default).** In **New**, choose files or paste notes. See "Any PDF, any size" below. In pasted notes, headings become topics, `Term: meaning` lines become key terms, numbered lists become step walkthroughs, and sentences become facts. Labels such as `TL;DR:`, `Remember:`, `Edge:`, `T:`/`F:`, `Q:`/`A:`, `Essay:` and `Exam: 20 TF 15 MC` are recognized.
 2. **Any free chatbot.** In **New**, tap **Copy prompt**, paste it into any free AI chat (with your PDF attached if you like), then paste the JSON reply back into iskorrect.
-3. **Optional on-device AI.** Off by default. In the Library, tap **On-device AI**, pick a model (Small, about 1 GB, or Better, about 2.5 GB) and download it once. It runs in your browser through WebGPU (recent Chrome or Edge, Chrome on Android), so it is free and private. It adds TL;DRs, edge cases and traps to a reviewer, and helps the tweak box with requests the rules don't understand. Nothing AI-related loads until you turn it on.
+3. **Optional on-device AI.** Off by default. In **Settings**, tap **On-device AI**, pick a model (Small, about 1 GB, or Better, about 2.5 GB) and download it once. It runs in your browser through WebGPU (recent Chrome or Edge, Chrome on Android), so it is free and private. It adds TL;DRs, edge cases and traps to a reviewer, and helps the tweak box with requests the rules don't understand. Nothing AI-related loads until you turn it on.
+
+## Studying
+
+- **Home** shows the next thing to do for the reviewer you used last, then all your reviewers.
+- Each reviewer opens on an **Overview**: what to do next, how well you know each topic (weak, getting there, strong), a countdown to your exam, and every way to study.
+- **Quick quiz** asks up to 10 questions, mostly from weak topics, topics you haven't tried, and questions you missed.
+- **Fix your mistakes** brings back questions you got wrong until you get them right.
+- Quizzes save as you go. Close the app halfway and continue later.
 
 ## Any PDF, any size
 
@@ -27,7 +35,7 @@ PowerPoint and Word files: save them as PDF first.
 
 ## What's covered
 
-Under **What's covered?**, add a screenshot of your prof's post (for example in Google Classroom) or type it: "Stacks to AVL Trees, except heaps", "Chapters 3 to 5", "mula stacks hanggang trees". Only those topics are quizzed, everything between the two ends included. iskorrect shows how it read the post, and you can tick topics by hand. Change it later from the line under the reviewer's title. Topics left out stay in Learn under "Not covered".
+Under **What's covered?**, add a screenshot of your prof's post (for example in Google Classroom) or type it: "Stacks to AVL Trees, except heaps", "Chapters 3 to 5", "mula stacks hanggang trees". Only those topics are quizzed, everything between the two ends included. iskorrect shows how it read the post, and you can tick topics by hand. Change it later with **What’s covered?** on the reviewer's overview. Topics left out stay in Learn under "Not covered".
 
 ## Past exams and sample exams
 
@@ -45,15 +53,15 @@ iskorrect can't solve problems by itself. To get answers and step-by-step soluti
 
 **Tools** are interactive step-by-step tracers you can open on your own input: resistor networks, base conversion, K-map minimizer, truth tables, flip-flop circuits and pattern-detector state machines. A problem's "See it" can open one already set up for that problem.
 
-**HTML reviewers** (like the ones the exam-reviewer skill makes) can be added with **Import** in the Library. They open inside iskorrect, offline, in a locked-down frame.
+**HTML reviewers** (like the ones the exam-reviewer skill makes) can be picked in **New** or opened from **Settings**. They open inside iskorrect, offline, in a locked-down frame.
 
-Tweak any reviewer by typing a plain request in its box, such as `harder, 40 questions, only multiple choice`.
+Tweak any reviewer: tap **⋯**, then **Customize**, and type a plain request such as `harder, 40 questions, only multiple choice`.
 
 ## Use it
 
 Open the GitHub Pages link on your phone or computer. To install, use **Add to Home Screen** (iPhone, Safari) or the install icon in the address bar (Chrome, Edge). Open it once while online so it can cache for offline use.
 
-To move reviewers between devices, use **Export** and **Import** in the Library, or **Share** to create a link.
+To move reviewers between devices, tap **⋯** on it: **Save as a file** (then pick that file in **New** on the other device) or **Share with classmates** to create a link.
 
 ## Run it locally
 

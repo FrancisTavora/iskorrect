@@ -4,6 +4,7 @@
 import { store } from '../store.js';
 import { matchCoverage } from '../coverage.js';
 import { h, toast } from './util.js';
+import { setTop } from './chrome.js';
 
 const fileOf = (t) => (t.pages || '').replace(/,\s*(?:slides?|pages?)\s[\d–-]+$/, '');
 const whereOf = (t) => (t.pages || '').match(/((?:slides?|pages?)\s[\d–-]+)$/)?.[1] || '';
@@ -87,7 +88,7 @@ export function coverPanel(state, { onChange = () => {} } = {}) {
 
   box.append(
     h('p', { class: 'muted small' }, 'Add a screenshot of the post (like in Google Classroom) or type it. Topics outside it are left out of quizzes. You can change it anytime.'),
-    ta, h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => pic.click() }, '📷 Add screenshot')), pic, busy, said, picks);
+    ta, h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => pic.click() }, 'Add a screenshot')), pic, busy, said, picks);
   return {
     el: box,
     useText,
@@ -112,8 +113,9 @@ export function render(el, id) {
   const state = { text: pack.coverage || '', off: new Set(pack.topics.filter((t) => hidden.has(t.id)).map(topicKey)) };
   const panel = coverPanel(state);
   panel.setTopics(pack.topics, true);
+  setTop({ title: pack.title, back: '#/r/' + encodeURIComponent(id) });
   el.replaceChildren(h('div', { class: 'screen' },
-    h('h1', {}, 'What’s covered in "' + pack.title + '"'),
+    h('h1', {}, 'What does the exam cover?'),
     h('div', { class: 'card' }, panel.el,
       h('div', { class: 'row', style: 'margin-top:14px' },
         h('button', { class: 'btn primary', type: 'button', onclick: async () => {

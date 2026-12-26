@@ -1,7 +1,7 @@
 // Service worker: makes the app work offline after the first visit.
 // Cache-first for the app's own files. Bump VERSION whenever any cached file changes.
 // The list must include every file the app loads; tests/pwa.test.js checks that.
-const VERSION = 'iskorrect-v1.3.0';
+const VERSION = 'iskorrect-v1.4.0';
 const CACHE = VERSION;
 // Phase 7: the WebLLM library (pinned version, from the CDN) is kept here after the
 // user turns on-device AI on, so AI also works offline. Survives VERSION bumps.
@@ -52,6 +52,17 @@ const ASSETS = [
   'js/ui/tweakbox.js',
   'js/ui/util.js',
   'js/ui/written.js',
+  'js/mastery.js',
+  'js/ui/chrome.js',
+  'js/ui/icons.js',
+  'js/ui/levels.js',
+  'js/ui/manage.js',
+  'js/ui/overview.js',
+  'js/ui/quizstart.js',
+  'js/ui/settings.js',
+  'js/ui/sheet.js',
+  'fonts/gabarito.woff2',
+  'samples/biology-photosynthesis.pack.json',
   'js/exampack.js',
   'js/examparse.js',
   'js/pdflines.js',
@@ -68,7 +79,8 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => // 'reload': skip the browser's own cache, or an update could mix old and new files
+    cache.addAll(ASSETS.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

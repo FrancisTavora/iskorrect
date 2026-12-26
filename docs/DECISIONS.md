@@ -108,3 +108,16 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 - Topics have an optional `pages` ("Sorting.pdf, slides 40–72"), so students can go back to the source. Files are ordered by the numbers in their names, which is what makes ranges work.
 - What's covered (`js/coverage.js`): the announcement is read with rules, no AI. A range takes everything between its two ends in the material's order. What was understood, and anything not found, is always shown. The result is `settings.hidden` (the same as the "skip" tweak) plus the text in `pack.coverage`, so it can be undone. A screenshot dropped with the study files that looks like a post is used as coverage.
 - Quizzes on huge packs use a seeded share of each topic's notes (`MAX_NOTES`), so making one stays quick; "New questions" brings a different share.
+
+## v1.4: easier to use (2026-12-26)
+
+- One idea per screen, and one yellow button for the next thing to do. Home and each reviewer's Overview start with that "next" card; `nextStep()` in `js/mastery.js` decides it: continue a quiz, running timed exam, past exam (when there are no lessons), first quiz, fix 3 or more mistakes, weakest topic, untried topics, another quick quiz, mock exam.
+- Navigation: a top bar with back, and in a reviewer a bottom bar with Overview plus at most 4 tabs. Other tabs are tiles on the Overview. Old links (`#/r/<id>/learn` and so on) still work. `#/r/<id>` now opens the Overview, not the first tab.
+- The tweak box moved from the top of every tab to `#/r/<id>/customize`. The ⋯ menu holds everything you do to a reviewer (customize, coverage, add files, date, rename, share, file, delete).
+- New reviewer shows only the file button at first. Name, exam date, coverage and the make button appear once something was added. Files stay there if you leave the screen by accident. Reviewer files (.json, scripted .html) picked there open right away.
+- Quizzes are routes (`#/r/<id>/quiz`) and are saved in `progress.session` with their questions, so reloads, app updates and changed settings can't break one halfway. Only one unfinished quiz per reviewer. Time counts only while the quiz is on screen.
+- What the student knows lives in progress, never in the pack, so sharing a reviewer never shares it: `progress.topics` (last 12 answers per topic), `progress.missed` (up to 80 questions; one right answer removes it), `progress.quizzes`. Scores from before v1.4 are used until a topic has its own answers.
+- Levels: strong is 80% or more over at least 4 answers, weak is under 60%. Shown as words, not one "readiness" number, because that would promise more than quizzes can tell.
+- "I don't know" counts as wrong. Questions never reached count for nothing. A typed answer that means the same can be counted right by the student.
+- Look: yellow pad paper and ballpen blue. Gabarito (OFL, 33 KB, `fonts/`) for headings, system font for text, icons drawn in `js/ui/icons.js`. Colors are variables at the top of `css/app.css`.
+- `sw.js` now fetches with `cache: 'reload'` when installing, so an update can't mix old files from the browser's own cache with new ones.
