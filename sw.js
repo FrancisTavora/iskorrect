@@ -1,7 +1,7 @@
 // Service worker: makes the app work offline after the first visit.
 // Cache-first for the app's own files. Bump VERSION whenever any cached file changes.
 // The list must include every file the app loads; tests/pwa.test.js checks that.
-const VERSION = 'iskorrect-v1.3.0';
+const VERSION = 'iskorrect-v1.4.0';
 const CACHE = VERSION;
 // Phase 7: the WebLLM library (pinned version, from the CDN) is kept here after the
 // user turns on-device AI on, so AI also works offline. Survives VERSION bumps.
@@ -55,6 +55,8 @@ const ASSETS = [
   'js/exampack.js',
   'js/examparse.js',
   'js/pdflines.js',
+  'js/docfiles.js',
+  'js/ui/readfile.js',
   'js/tools/draw.js',
   'js/tools/index.js',
   'js/tools/logic.js',

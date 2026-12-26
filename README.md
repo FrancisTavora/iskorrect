@@ -23,7 +23,11 @@ Pick any file in **New** and iskorrect works out what it is: lessons, an exam, o
 - **Pictures**: scans, photos, and slides whose words are drawn as shapes go through a built-in picture reader. It downloads once (about 7 MB) the first time it is needed, then works offline. It reads printed English letters well; handwriting mostly does not work.
 - **Big files**: pages are read one at a time, so a 1,200-page, 200 MB PDF does not fill the phone's memory. You can cancel, or skip the pictures.
 
-PowerPoint and Word files: save them as PDF first.
+## More than PDFs
+
+- **Word (.docx) and PowerPoint (.pptx)**: read directly. Old `.doc` and `.ppt` files: save them as PDF or in the new format first.
+- **ZIP**: a zipped lab or a downloaded Google Drive folder is opened, and every file in it that can be read is read. Videos are skipped.
+- **Code files** (C, Java, C#, Python and others): shown in Learn, grouped by folder. No questions are made from code.
 
 ## What's covered
 

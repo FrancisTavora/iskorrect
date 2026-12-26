@@ -108,3 +108,12 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 - Topics have an optional `pages` ("Sorting.pdf, slides 40–72"), so students can go back to the source. Files are ordered by the numbers in their names, which is what makes ranges work.
 - What's covered (`js/coverage.js`): the announcement is read with rules, no AI. A range takes everything between its two ends in the material's order. What was understood, and anything not found, is always shown. The result is `settings.hidden` (the same as the "skip" tweak) plus the text in `pack.coverage`, so it can be undone. A screenshot dropped with the study files that looks like a post is used as coverage.
 - Quizzes on huge packs use a seeded share of each topic's notes (`MAX_NOTES`), so making one stays quick; "New questions" brings a different share.
+
+## v1.4: more file types (2026-12-26)
+
+- Chosen from what is really in the professors' Drive folder: mostly PDFs, then ZIPs of labs and examples, C and Java code, a few Word handouts, videos. PowerPoint was added because it costs little once ZIP and XML reading exist.
+- No new library: `js/docfiles.js` reads ZIP (with the browser's `DecompressionStream`), `.docx` and `.pptx` itself. Only the parts needed are read, so a big folder download does not have to fit in memory. `js/ui/readfile.js` is the one place that turns a picked file into something the Create screen uses.
+- Word and PowerPoint become the same page and line shape as PDFs, plus what the file already knows: `line.role` (`title` on a slide, `heading` with `level` in Word), `line.code`, `line.para` (never joined), `page.unpaged` (no page numbers).
+- Code is shown in Learn only. A line of a program means little on a quiz card, and questions made from code comments were out of context.
+- In a ZIP, program input and output files, build files and pictures beside code or notes (sprites, screenshots) are left out. A ZIP of only pictures is read as photos of notes.
+- Not read: video and audio, `.doc`/`.ppt`, Xournal++ (`.xopp`). Each says so in plain words.
