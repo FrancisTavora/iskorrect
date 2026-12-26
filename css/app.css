@@ -272,3 +272,13 @@ main.wide{max-width:none}
 .not-covered{margin-top:16px}
 .topic .rich{overflow-wrap:anywhere}
 .card ul.ex-found{padding-left:0}
+
+/* ===== Question options (js/ui/options.js) ===== */
+.opt-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
+.pq-label+.opt-row,.opt-topics summary+.opt-row{border-top:0}
+.opt-name{flex:1;min-width:0;font-weight:600;line-height:1.3}
+.opt-name span{display:block;font-weight:400}
+.opt-row .seg{flex:none;width:186px;margin:0}
+.opt-row .seg button{min-height:40px;font-size:.9rem}
+.opt-topics summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.opt-note{margin:10px 0 0}.opt-note:empty{display:none}

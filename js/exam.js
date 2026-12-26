@@ -38,7 +38,7 @@ export function buildMock(pack, settings, opts = {}) {
   if (opts.topics) pool = pool.filter((q) => opts.topics.includes(q.topic));
   const rng = makeRng(s.seed, kind);
   const focus = s.focus.length ? s.focus : pack.focus;
-  const used = new Set();
+  const used = new Map();
   const taken = new Set();
   const sections = [];
   const short = [];
