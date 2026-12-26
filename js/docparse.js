@@ -32,7 +32,7 @@ const norm = (s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').tri
 const median = (a) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : 0);
 
 export function niceName(file) {
-  return String(file || '').replace(/\.(pdf|txt|md|markdown|png|jpe?g|webp)$/i, '').replace(/^copy of\s+/i, '').replace(/_+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/(\d(?:st|nd|rd|th))(?=[A-Z])/g, '$1 ').replace(/\s+/g, ' ').trim() || 'My file';
+  return String(file || '').replace(/\.(pdf|txt|md|markdown|png|jpe?g|webp|docx|pptx|zip)$/i, '').replace(/^copy of\s+/i, '').replace(/_+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/(\d(?:st|nd|rd|th))(?=[A-Z])/g, '$1 ').replace(/\s+/g, ' ').trim() || 'My file';
 }
 
 // ---------------------------------------------------------------- the file
@@ -42,7 +42,8 @@ export function analyzeDoc(pagesIn, { name = '', kind = 'auto' } = {}) {
   const pages = pagesIn.map((p) => ({ ...p, lines: p.lines.map((l) => ({ ...l })) }));
   const slides = isSlides(pages);
   const title = niceName(name);
-  const out = { name, title, kind: 'lessons', slides, pages: pages.length, topics: [], exam: null };
+  const unpaged = !!pages[0]?.unpaged; // Word files have no real page numbers
+  const out = { name, title, kind: 'lessons', slides, pages: unpaged ? 0 : pages.length, topics: [], exam: null };
 
   if (kind !== 'lessons') {
     const whole = readExam(pages);
@@ -62,7 +63,7 @@ export function analyzeDoc(pagesIn, { name = '', kind = 'auto' } = {}) {
   }
   sections = foldSmall(sections, maxTopics(pages.length));
   const seenTerms = new Set();
-  out.topics = sections.map((s) => toTopic(s, seenTerms, { name, slides, title })).filter(Boolean);
+  out.topics = sections.map((s) => toTopic(s, seenTerms, { name, slides, title, unpaged })).filter(Boolean);
   if (!out.topics.length && out.exam) out.kind = 'exam';
   return out;
 }
@@ -205,7 +206,7 @@ function slideSections(pagesIn) {
       const k = norm(l.text) || l.text;
       if (cur.seen.has(k)) { prev = null; continue; }
       cur.seen.add(k);
-      cur.lines.push({ ...l, page: p.n, brk: !prev });
+      cur.lines.push({ ...l, page: p.n, brk: !prev || l.para });
       prev = l;
     }
   }
@@ -218,6 +219,8 @@ function titleLike(t) {
 
 function slideTitle(p, titleTop) {
   const ls = p.lines;
+  // PowerPoint files say which line is the title; no need to guess.
+  if (ls[0].role === 'title') return { title: ls[0].text, rest: ls.slice(1), alone: ls.length === 1 };
   const joined = ls.map((l) => l.text).join(' ');
   // A slide with nothing but a few words is a divider: "Insertion sort".
   if (ls.length <= 3 && ls.every((l) => Math.abs(l.size - ls[0].size) <= ls[0].size * 0.15) && words(joined).length <= 7 && titleLike(joined) && !/\(.*[,)]|_\{|\^\{/.test(joined)) return { title: joined, rest: [], alone: true };
@@ -256,6 +259,8 @@ function docSections(pagesIn) {
   const bodyFont = tally('font');
   const isHead = (l, prev, next) => {
     const t = l.text.trim();
+    // Word files mark their headings, whatever the text looks like.
+    if (l.role === 'heading') return letters(t) >= 3 && words(t).length <= 20 ? (l.level === 1 ? 1 : 2) : 0;
     if (t.length > 90 || words(t).length > 13 || letters(t) < 3 || / {3}/.test(t) || BULLET.test(t) || /[.,;?!]$/.test(t) || /[{}=]/.test(t)) return 0;
     if (!/^[\p{Lu}\d]/u.test(t) || wordy(t) < 0.6) return 0;
     if (/^(?:figure|fig\.|table|note|example|answer|solution)\b/i.test(t)) return 0;
@@ -349,8 +354,8 @@ function toBlocks(lines, vocab) {
     const bullet = raw.match(BULLET);
     const text = bullet ? raw.slice(bullet[0].length).trim() : raw;
     if (!text) { prev = null; continue; }
-    if (/ {3}/.test(raw) && !bullet && !CODE.test(raw)) { out.push({ type: 'row', cells: raw.split(/ {3,}/) }); prev = l; continue; }
-    if (!bullet && CODE.test(raw) && !/^[A-Z][a-z]+ .*[a-z] [a-z]+/.test(raw)) { out.push({ type: 'code', text: raw, x: l.x || 0, size: l.size || 10 }); prev = l; continue; }
+    if (/ {3}/.test(raw) && !l.code && !bullet && !CODE.test(raw)) { out.push({ type: 'row', cells: raw.split(/ {3,}/) }); prev = l; continue; }
+    if (l.code || (!bullet && CODE.test(raw) && !/^[A-Z][a-z]+ .*[a-z] [a-z]+/.test(raw))) { out.push({ type: 'code', text: raw, x: l.x || 0, size: l.size || 10 }); prev = l; continue; }
     const step = raw.match(/^(\d{1,2})[.)]\s+(.*)$/);
     // the rest of a bullet, wherever it sits: it starts small and nothing ended
     const carries = prev && last && prev.page === l.page && (last.type === 'li' || last.type === 'n') && !bullet && !step && !l.brk && /^\p{Ll}/u.test(text) && !/[.?!:;]$/.test(last.text) && Math.abs(l.top - prev.top) < l.size * 3;
@@ -376,13 +381,13 @@ function joinWrap(a, b, vocab) {
 
 const tidy = (s) => s.replace(/\s+/g, ' ').replace(/\s+([,.;:?!])(?=\s|$)/g, '$1').replace(/\bO (n log n|log n|n ?\^\{\d\}|n ?\+ ?k|1|n)(?! ?(?:log|\+|\^))(?=[\s,.;|]|$)/g, 'O($1)').trim();
 
-function toTopic(s, seenTerms, { name, slides, title }) {
+function toTopic(s, seenTerms, { name, slides, title, unpaged }) {
   // Whole words only: the halves of a word cut at a line end do not count.
   const cut = (l) => l && /\p{L}-\s*$/u.test(l.text);
   const vocab = new Set(s.lines.flatMap((l, i) => l.text.replace(/\p{L}+-\s*$/u, '').replace(cut(s.lines[i - 1]) ? /^\s*\p{L}+/u : /^$/, '').toLowerCase().match(/\p{L}+(?:-\p{L}+)*/gu) || []));
   vocab.slides = slides;
   const blocks = toBlocks(s.lines, vocab);
-  const t = { title: s.title === 'Introduction' && !slides ? title : s.title, pages: (name ? name + ', ' : '') + (slides ? 'slide' : 'page') + (s.from === s.to ? ' ' + s.from : 's ' + s.from + '–' + s.to), tldr: '', body: [], terms: [], facts: [], steps: [], edgeCases: [], remember: [], traps: [] };
+  const t = { title: s.title === 'Introduction' && !slides ? title : s.title, pages: unpaged ? name : (name ? name + ', ' : '') + (slides ? 'slide' : 'page') + (s.from === s.to ? ' ' + s.from : 's ' + s.from + '–' + s.to), tldr: '', body: [], terms: [], facts: [], steps: [], edgeCases: [], remember: [], traps: [] };
   if (s.chapter && s.chapter !== s.title && words(s.title).length <= 2) t.title = s.chapter + ': ' + s.title;
   const addTerm = (d) => {
     if (!d || !goodTerm(d)) return false;
@@ -480,7 +485,7 @@ function colonDef(s) {
 
 // Study files are usually numbered ("4.1 - Trees", "8 - Sorting"). Keeping that
 // order lets "from Trees to Sorting" mean what the professor means.
-export const inOrder = (docs) => [...docs].sort((a, b) => niceName(a.name).localeCompare(niceName(b.name), 'en', { numeric: true, sensitivity: 'base' }));
+export const inOrder = (docs) => [...docs].sort((a, b) => !!a.code - !!b.code || niceName(a.name).localeCompare(niceName(b.name), 'en', { numeric: true, sensitivity: 'base' }));
 
 const examsOf = (docs) => docs.filter((d) => d.exam && d.exam.items.length).map((d) => examFromParsed(d.exam, d.figureSrc || {}));
 
