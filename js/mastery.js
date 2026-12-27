@@ -6,6 +6,7 @@
 //   missed:   [{ q, at }]             questions answered wrong, newest first
 //   session:  a quiz that is not finished yet (see newSession)
 import { normalizeSettings } from './schema.js';
+import { skillsFor } from './solve/skills.js';
 import { questionPool } from './questions.js';
 import { makeRng, shuffle } from './rng.js';
 
@@ -52,7 +53,8 @@ const quizzable = (t) => t.terms.length || t.facts.length || t.steps.length || t
 export function studyTopics(pack) {
   const hidden = new Set(pack.settings?.hidden || []);
   const asked = new Set((pack.questions || []).map((q) => q.topic));
-  return pack.topics.filter((t) => !hidden.has(t.id) && (quizzable(t) || asked.has(t.id)));
+  const solvable = new Set(skillsFor(pack.topics).map((s) => s.topic.id));
+  return pack.topics.filter((t) => !hidden.has(t.id) && (quizzable(t) || asked.has(t.id) || solvable.has(t.id)));
 }
 
 // [{ id, title, level, recent, percent }] in the reviewer's order

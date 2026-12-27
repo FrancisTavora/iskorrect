@@ -5,7 +5,7 @@ import { buildPrompt } from '../prompt.js';
 import { store } from '../store.js';
 import { h, toast, copyText } from './util.js';
 import { icon } from './icons.js';
-import { setTop } from './chrome.js';
+import { setTop, iconButton } from './chrome.js';
 import { isReviewerFile, importReviewerFile } from './library.js';
 import { analyzeText, packFromDocs, addDocs } from '../docparse.js';
 import { ACCEPT, readStudyFile, analyzeEntry } from './readfile.js';
@@ -20,7 +20,6 @@ export function makePackFromNotes(text, title) {
   return pack;
 }
 
-const ACCEPT = '.pdf,application/pdf,.txt,.md,text/plain,text/markdown,image/*,.json,.html';
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 
 // Files picked but not saved yet stay here, so leaving the screen by accident
@@ -69,7 +68,7 @@ export function render(el, opts = {}) {
     const progress = h('div', { class: 'reading', hidden: true });
     const input = h('input', { type: 'file', accept: ACCEPT, multiple: true, hidden: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; add(fs); } });
     const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; add(fs); } });
-    const dropText = h('span', {}, h('b', {}, 'Choose files'), h('span', { class: 'small' }, 'PDF, Word, PowerPoint, ZIP, code or photos. Pick as many as you like.'));
+    const dropText = h('span', {}, h('b', {}, 'Choose files'), h('span', { class: 'small' }, 'PDF, Word, PowerPoint, ZIP, code or photos. Add a screenshot of your prof’s post too and I’ll follow what it covers.'));
     const drop = h('button', { class: 'drop', type: 'button', onclick: () => input.click() }, icon('file', 28), dropText);
     const ta = h('textarea', { rows: 7, 'aria-label': 'Notes', placeholder: 'Paste notes or exam questions here.\n\nTip: write key terms like this\nOsmosis: water moving through a membrane' });
     const photoBtn = h('button', { class: 'btn', type: 'button', onclick: () => camera.click() }, icon('camera', 20), 'Take a photo');
@@ -79,9 +78,8 @@ export function render(el, opts = {}) {
     const date = h('input', { type: 'date', class: 'date', id: 'new-date' });
     const make = h('button', { class: 'btn primary', type: 'button', onclick: finish }, addTo ? 'Add to reviewer' : 'Make my reviewer');
     const panel = coverPanel(cover);
-    const examCard = h('details', { class: 'card fold' }, h('summary', {}, icon('target'), h('span', {}, h('b', {}, 'About your exam'), h('span', { class: 'muted small' }, 'Optional. Date and what’s covered'))),
-      h('label', { class: 'pq-label', for: 'new-date' }, 'When is it?'), date,
-      h('div', { class: 'pq-label' }, 'What does it cover?'), panel.el);
+    const examCard = h('details', { class: 'card fold' }, h('summary', {}, icon('target'), h('span', {}, h('b', {}, 'What does your exam cover?'), h('span', { class: 'muted small' }, 'Add a screenshot of your prof’s post'))),
+      panel.el, h('label', { class: 'pq-label', for: 'new-date' }, 'When is it?'), date);
     const quizCard = h('details', { class: 'card fold' }, h('summary', {}, icon('settings'), h('span', {}, h('b', {}, 'Question options'), h('span', { class: 'muted small' }, 'Optional. Types, amount, difficulty'))),
       optionsPanel(quiz).el);
     const after = h('div', { hidden: true }); // shown once there is something to make a reviewer from
@@ -95,7 +93,7 @@ export function render(el, opts = {}) {
       after.hidden = !some;
       start.hidden = some || !!addTo;
       drop.classList.toggle('slim', found.length > 0);
-      dropText.replaceChildren(h('b', {}, found.length ? 'Add more files' : 'Choose files'), ...(found.length ? [] : [h('span', { class: 'small' }, 'PDF, Word, PowerPoint, ZIP, code or photos. Pick as many as you like.')]));
+      dropText.replaceChildren(h('b', {}, found.length ? 'Add more files' : 'Choose files'), ...(found.length ? [] : [h('span', { class: 'small' }, 'PDF, Word, PowerPoint, ZIP, code or photos. Add a screenshot of your prof’s post too and I’ll follow what it covers.')]));
     }
 
     let wait = 0;
@@ -131,18 +129,19 @@ export function render(el, opts = {}) {
         d.exam ? plural(d.exam.items.length, 'problem') + (answers ? ' (' + answers + ' with answers)' : ', no answers yet') : '',
       ].filter(Boolean).join(' · ') || 'Nothing found this way';
     };
+    // read as lessons without any doubt: nothing to choose
+    const plain = (f) => f.kind === 'auto' && f.auto === 'lessons' && f.doc.topics.length > 0;
     function drawList() {
       sync();
       list.replaceChildren(...found.map((f) => h('li', { class: 'card item' },
-        h('div', { class: 'title' }, f.name),
-        h('div', { class: 'muted small' }, summary(f)),
+        h('div', { class: 'ex-top' }, h('div', { class: 'title' }, f.name), iconButton('close', 'Remove ' + f.name, { onclick: () => { found.splice(found.indexOf(f), 1); drawList(); refresh(); } })),
+        h('div', { class: 'muted small' }, summary(f), !f.code && !f.fix && plain(f) && h('button', { class: 'linkish small ex-fix', type: 'button', onclick: () => { f.fix = true; drawList(); } }, 'Is this an exam?')),
         !f.doc.topics.length && !f.doc.exam && h('p', { class: 'error' }, f.kind === 'exam' ? 'No numbered problems found. Try reading it as lessons.' : 'Not enough text to make lessons. Try reading it as an exam.'),
         f.read?.unread > 0 && h('p', { class: 'error' }, plural(f.read.unread, 'page') + ' with words inside pictures not read yet.'),
-        h('div', { class: 'row' },
-          !f.code && h('select', { 'aria-label': 'Read ' + f.name + ' as', onchange: (e) => { f.kind = e.target.value; try { understand(f); } catch (x) { err.textContent = x.message; } drawList(); refresh(); } },
+        (!f.code && (f.fix || !plain(f)) || f.read?.unread > 0) && h('div', { class: 'row' },
+          !f.code && (f.fix || !plain(f)) && h('select', { 'aria-label': 'Read ' + f.name + ' as', onchange: (e) => { f.kind = e.target.value; try { understand(f); } catch (x) { err.textContent = x.message; } drawList(); refresh(); } },
             [['auto', 'Detected: ' + ({ lessons: 'lessons', exam: 'exam', mixed: 'lessons + problems' })[f.auto]], ['lessons', 'Read as lessons'], ['exam', 'Read as an exam']].map(([v, t]) => h('option', { value: v, selected: v === f.kind }, t))),
-          f.read?.unread > 0 && f.file && h('button', { class: 'btn small', type: 'button', onclick: () => { found.splice(found.indexOf(f), 1); drawList(); add([f.file]); } }, 'Read them'),
-          h('button', { class: 'btn small danger', type: 'button', onclick: () => { found.splice(found.indexOf(f), 1); drawList(); refresh(); } }, 'Remove')))));
+          f.read?.unread > 0 && f.file && h('button', { class: 'btn small', type: 'button', onclick: () => { found.splice(found.indexOf(f), 1); drawList(); add([f.file]); } }, 'Read them')))));
     }
 
     function step({ text, done = 0, total = 0, canStop = false }) {

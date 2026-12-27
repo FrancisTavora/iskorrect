@@ -17,6 +17,8 @@ const HELP = {
   list: 'Types, parts, comparisons',
   steps: 'What comes next',
   trap: 'Sound right but are not',
+  solve: 'New numbers each time, answers computed',
+  core: 'Known facts about a method in your notes',
 };
 
 export const newOptions = () => normalizeSettings(DEFAULT_SETTINGS);
@@ -73,9 +75,10 @@ export function optionsPanel(state, { pack = null, bot = false, onChange = () =>
     bot && pick('Language', [['en', 'English'], ['taglish', 'Taglish']], () => state.lang || 'en', (v) => { state.lang = v; }),
     h('div', { class: 'pq-label' }, 'Question types'),
     types.map((t) => weights(() => state.types, t, QUESTION_TYPES[t], '', types)),
-    h('div', { class: 'pq-label' }, 'Ask about'),
-    kinds.map((k) => weights(() => state.kinds, k, ASK_ABOUT[k], HELP[k], kinds)),
-    pick('Choices in multiple choice', [[0, 'Auto'], [3, '3'], [4, '4'], [5, '5']], () => state.choices, (v) => { state.choices = v; }),
+    h('details', { class: 'opt-topics', open: kinds.some((k) => state.kinds[k] !== 1) || state.choices > 0 }, h('summary', {}, 'More choices'),
+      h('div', { class: 'pq-label' }, 'Ask about'),
+      kinds.map((k) => weights(() => state.kinds, k, ASK_ABOUT[k], HELP[k], kinds)),
+      pick('Choices in multiple choice', [[0, 'Auto'], [3, '3'], [4, '4'], [5, '5']], () => state.choices, (v) => { state.choices = v; })),
     pack && pack.topics.length > 1 && topics(),
     note);
   return { el };

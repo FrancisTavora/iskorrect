@@ -139,3 +139,17 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 - True or false statements are made false with an opposite (first/last, positive/negative) before a swapped idea, and a set keeps true and false about even.
 - New settings `kinds` and `choices` have defaults that change nothing for saved reviewers.
 - Known limits: slides with two columns side by side can still mix their text, formulas in pictures are not asked, and a mistake in the notes is repeated in the question.
+
+## v1.7: as good as a hand-made reviewer (2026-12-27)
+
+- Checked by making reviewers from the same course files as four reviewers made by hand, and comparing coverage, question types, answers, tools, cards and formulas. One of the four was held back until the rules were done; what it showed was then fixed too. None of that material is in this public repo.
+- The app can now solve problems of standard methods itself (`js/solve/`). `skills.js` finds which methods the lessons teach; `methods.js` computes every step; `core.js` holds textbook basics and formulas. Quizzes, tools and answers share the same computed steps, so they cannot disagree. This replaces "iskorrect does not solve problems" from v1.2, but only for these methods. Problems typed in a past exam are still not solved.
+- Nothing in `js/solve/` comes from one teacher. Numbers are random, prompts spell out the rules they use (pivot, ties, bit order), and things classes disagree on are left out.
+- Wrong choices are the results of real mistakes (the other child, a flipped sign, the wrong variable). Anything equal to the right answer, also as a Boolean function, is dropped.
+- Two settings for `kinds`: `solve` and `core`.
+- Text from files is judged harder: no statement about the page or the class, no half sentences, no names that say nothing, one entry per term over all files, and a sentence that starts with "Output is ..." gets its topic in front.
+- Slides that build up: a line that appears later, indented under an earlier one, stays under that one. Before this, the meaning of one term could land on another.
+- PDFs printed with several slides on a sheet are cut apart (`findSheet`, `cutSheet` in `js/pdflines.js`).
+- Coverage: a file's chapter name (`topic.unit`) counts. Chapter names win over file numbers, because files are often numbered differently from the announcement; a name after the number ("Chapter 6 (Roots)") is used when the numbers do not already contain it.
+- The announcement's exam format sets the mock exam.
+- Still better by hand: essays with model answers, hints about one teacher, classmates' questions, and pictures for theory. The copy-a-prompt way can add those.

@@ -2,6 +2,7 @@
 import { answerText } from '../engine.js';
 import { seeIt, fmtTime } from '../attempts.js';
 import { band, bar, shortText } from './practice.js';
+import { toolDemo, textbookNote } from './demo.js';
 import { h } from './util.js';
 
 function show(q, r) {
@@ -68,6 +69,7 @@ export function renderResults(el, o) {
         h('div', { class: 'pq-ans low' }, 'You: ' + show(q, answers[q.id])),
         h('div', { class: 'pq-ans good' }, 'Answer: ' + answerText(q)),
         q.why && h('p', { class: 'muted' }, q.why),
+        toolDemo(q.see), textbookNote(q),
         btn, slot);
     })));
   } else {

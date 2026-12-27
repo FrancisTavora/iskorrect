@@ -22,9 +22,9 @@ const BULLET = /^(?:[-*•▪◦●○■➢➤✓✔»§]|o(?=\s+[A-Z])|\+(?=\s
 // what the picture reader makes of a round bullet
 const OCR_BULLET = /^(?:eo|e|o|°|©|¢|®|@|\*|«|»)\s+(?=[\p{L}“"(])/u;
 const LONE_BULLET = /^[-*•▪◦●○■➢➤✓✔»§+]+$/;
-const SKIP_TITLE = /^(?:(?:learning |lesson |lecture )?(?:objectives?|outcomes?|outline|agenda)|contents?|table of contents|references?|bibliography|sources?|credits|thank you.*|any questions.*|questions|q ?(?:&|and) ?a|the end|end(?: of .{1,30})?|announcements?|acknowledge?ments?)\s*[!?.:]*$/i;
+const SKIP_TITLE = /^(?:(?:expected )?(?:learning |lesson |lecture )?(?:objectives?|outcomes?|outline|agenda)|contents?|table of contents|references?|bibliography|sources?|credits|thank you.*|any questions.*|questions|q ?(?:&|and) ?a|the end|end(?: of .{1,30})?|announcements?|acknowledge?ments?)\s*[!?.:]*$/i;
 const PROBLEM_HEAD = /\b(?:exercises?|practice (?:problems?|exercises?|questions?|test|set)|problem sets?|problems|review questions|quiz|quizzes|seat ?work|drills?|sample (?:exam|problems?|questions?)|self[- ]?(?:check|test)|assessment|test yourself|true or false|multiple choice|identification)\b/i;
-const NOT_A_TERM = /^(?:examples?|e\.?g\.?|i\.?e\.?|notes?|n\.?b|inputs?|outputs?|steps?|figures?|tables?|tips?|iterations?|given|find|problems?|solutions?|answers?|where|hints?|has|have|can|recall|remember|important|warning|question|exercise|case|part|chapter|section|lesson|module|page|slide|total|result|using|perform|show|sample|simple description|description|definition|time|date|room|email|instructor|professor|prepared by|source|reference|link|url|website|http|https|if|else|then|for|while|return|therefore|thus|hence|also|address|there|here|what|how|why|when|which|who|one|some|many|most|both|each|all|another|other|others|this|that|these|those|it|they|he|she|we|you|i|the following|following|goal|objective|idea|reminder)\b[\s#\d.]*$/i;
+const NOT_A_TERM = /^(?:examples?|e\.?g\.?|i\.?e\.?|notes?|n\.?b|inputs?|outputs?|steps?|figures?|tables?|lemmas?|theorems?|corollar(?:y|ies)|proofs?|claims?|propert(?:y|ies)|assumptions?|tips?|iterations?|given|find|problems?|solutions?|answers?|where|hints?|has|have|can|recall|remember|important|warning|question|exercise|case|part|chapter|section|lesson|module|page|slide|total|result|using|perform|show|sample|simple description|description|definition|time|date|room|email|instructor|professor|prepared by|source|reference|link|url|website|http|https|if|else|then|for|while|return|therefore|thus|hence|also|address|there|here|what|how|why|when|which|who|one|some|many|most|both|each|all|another|other|others|this|that|these|those|it|they|he|she|we|you|i|the following|following|goal|objective|idea|reminder)\b[\s#\d.]*$/i;
 
 const words = (s) => String(s).split(/\s+/).filter(Boolean);
 const letters = (s) => (String(s).match(/\p{L}/gu) || []).length;
@@ -58,6 +58,7 @@ export function analyzeDoc(pagesIn, { name = '', kind = 'auto' } = {}) {
     if (kind === 'exam') { out.kind = 'exam'; return out; }
   }
 
+  const unit = unitOf(pages, slides);
   let sections = slides ? slideSections(pages) : docSections(pages);
   if (kind === 'auto' && !slides) {
     const r = pullProblems(sections, title);
@@ -69,8 +70,45 @@ export function analyzeDoc(pagesIn, { name = '', kind = 'auto' } = {}) {
   const samples = new Set(pages.flatMap((p) => p.lines.flatMap((l) => [...l.text.matchAll(/\b(?:class|new|extends|interface|implements)\s+([A-Z]\w{2,})(?=\s*(?:[({<]|extends|implements|$))/g)].map((m) => m[1]))));
   for (const x of ['String', 'Object', 'Scanner', 'ArrayList', 'HashMap', 'Exception', 'Class']) samples.delete(x);
   out.topics = sections.map((s) => toTopic(s, seenTerms, { name, slides, title, unpaged, samples })).filter(Boolean);
+  if (unit) for (const t of out.topics) t.unit = unit;
   if (!out.topics.length && out.exam) out.kind = 'exam';
   return out;
+}
+
+// The chapter a file belongs to, so "the exam covers Roots of Equations" finds
+// a deck named "S06 PART02": "Chapter IX: Design of Circuits" near the front, or
+// the line that stands on top of most slides.
+const CHAPTER = /^(?:chapter|module|unit|lesson)\s+(\d+|[IVX]+)\b\s*[:.\-–—]?\s*(.*)$/i;
+function unitOf(pages, slides) {
+  const title = (s) => titleLike(s) && words(s).length <= 9;
+  for (const p of pages.slice(0, 6)) {
+    const ls = p.lines.slice(0, 12).map((l) => l.text.trim());
+    const k = ls.findIndex((l) => CHAPTER.test(l));
+    if (k < 0) continue;
+    const [, n, rest] = ls[k].match(CHAPTER);
+    const near = slides && p.lines.length <= 5 ? ls.filter((_, i) => i !== k).join(' ') : ls[k + 1] || '';
+    const name = title(rest) ? rest : title(near) ? near : '';
+    if (name) return 'Chapter ' + (roman(n) || n) + ': ' + tidyTitle(name);
+  }
+  if (!slides || pages.length < 4) return '';
+  const by = new Map();
+  for (const p of pages) for (const t of new Set(p.lines.slice(0, 2).map((l) => l.text.trim()))) by.set(t, (by.get(t) || 0) + 1);
+  const [top, times] = [...by].sort((a, b) => b[1] - a[1])[0] || ['', 0];
+  return times >= pages.length * 0.5 && title(top) && !/\d{3}/.test(top) ? tidyTitle(top) : '';
+}
+function roman(s) {
+  if (!/^[IVX]+$/i.test(s)) return 0;
+  const v = [...s.toUpperCase()].map((c) => ({ I: 1, V: 5, X: 10 })[c]);
+  return v.reduce((a, x, i) => a + (x < (v[i + 1] || 0) ? -x : x), 0);
+}
+
+// Cover page, course outline and chapter divider: nothing to study there.
+function isFront(p, i) {
+  const ls = p.lines.map((l) => l.text.trim());
+  if (ls.some((l) => /[.!?]$/.test(l) && words(l).length > 7)) return false;
+  if (ls.some((l) => /\b(?:lecture|course|lesson|topic) outline\b/i.test(l) || /^outline\b/i.test(l))) return true;
+  if (ls.length <= 5 && ls.some((l) => CHAPTER.test(l))) return true;
+  return i === 0 && ls.length <= 6 && ls.some((l) => /^[A-Z]{2,5} ?\d{2,3}\b/.test(l)); // a course code
 }
 
 function isSlides(pages) {
@@ -183,7 +221,9 @@ function cleanPages(pages, { slides }) {
 const CONT = /\s*(?:\(?cont(?:'d|’d|d|inued|inuation|\.)?\.?\)?|\(\s*\d+\s*(?:\/|of)\s*\d+\s*\)|\b\d+\s*\/\s*\d+)\s*$/i;
 
 function slideSections(pagesIn) {
-  const pages = cleanPages(pagesIn, { slides: true });
+  const clean = cleanPages(pagesIn, { slides: true });
+  const kept = clean.filter((p, i) => i > 5 || !isFront(p, i));
+  const pages = kept.length >= 2 ? kept : clean;
   // Where titles sit: the most common height of a page's first line.
   const tops = {};
   for (const p of pages) if (p.lines.length > 1 && p.lines[0].top < p.height * 0.22) { const k = Math.round(p.lines[0].top / 8); tops[k] = (tops[k] || 0) + 1; }
@@ -199,7 +239,7 @@ function slideSections(pagesIn) {
     if (cur && norm(cur.title) === norm(t)) { cur.to = n; return; }
     const before = t !== 'Introduction' && out.find((s) => norm(s.title) === norm(t) && n - s.to <= 15);
     if (before) { cur = before; cur.to = n; return; }
-    cur = { title: t, from: n, to: n, level, lines: [], seen: new Set() };
+    cur = { title: t, from: n, to: n, level, lines: [], seen: new Map() };
     out.push(cur);
   };
   for (const p of pages) {
@@ -210,13 +250,22 @@ function slideSections(pagesIn) {
     if (title) { open(title, p.n, alone ? 1 : 2); if (alone) cur.alone = true; }
     else if (!cur) open('Introduction', p.n, 1);
     cur.to = p.n;
-    // Animated slides repeat what was already shown. Keep each line once.
+    // Animated slides repeat what was already shown. Keep each line once, and
+    // put what a later slide adds where it stands there: a sub-point that
+    // appears under the first of two bullets belongs to the first.
     let prev = null;
+    let anchor = null; // the line, already shown, that new ones may sit under
+    let at = 0;
     for (const l of rest) {
       const k = norm(l.text) || l.text;
-      if (cur.seen.has(k)) { prev = null; continue; }
-      cur.seen.add(k);
-      cur.lines.push({ ...l, page: p.n, brk: !prev || l.para });
+      const old = cur.seen.get(k);
+      const wrapped = prev && /^\p{Ll}/u.test(l.text.trim()) && !/[.?!:;]$/.test(prev.text.trim());
+      if (old && old.page !== p.n && !wrapped) { anchor = letters(l.text) >= 4 ? old : null; at = cur.lines.indexOf(old) + 1; prev = null; continue; }
+      const line = { ...l, page: p.n, brk: !prev || l.para };
+      if (!old) cur.seen.set(k, line);
+      if (!anchor || !(l.x > anchor.x + 4)) { if (!wrapped) { anchor = null; at = cur.lines.length; } }
+      if (at < cur.lines.length) cur.lines[at].brk = true;
+      cur.lines.splice(at++, 0, line);
       prev = l;
     }
   }
@@ -231,6 +280,7 @@ function usual(pages, ocr) {
 }
 
 function titleLike(t) {
+  if (words(t).length >= 3 && words(t).filter((w) => letters(w) <= 2).length >= words(t).length * 0.7) return false; // "Ab C D E", labels in a drawing
   return !isObjective(t) && !DANGLING.test(t) && !/^consider\b/i.test(t) && !/:\s*[\d\s]*$/.test(t) && t.length <= 80 && words(t).length <= 11 && !/^(?!A )\S\s/.test(t) && /^[\p{Lu}\d]/u.test(t) && /\p{L}{3}/u.test(words(t)[0] + (words(t)[1] || '')) && wordy(t) > 0.7 && letters(t) >= 3 && !/ {3}/.test(t) && !/[;{}=<>]|[.,:]$|\(\)?$/.test(t) && !BULLET.test(t);
 }
 
@@ -433,6 +483,10 @@ const plainScript = (s) => s.replace(/\^\{([\dn])\}/g, (m, c) => UP[c]).replace(
 const tidy = (s) => plainScript(tidyText(s));
 const tidyText = (s) => s.replace(/\s+/g, ' ').replace(/\s+([,.;:?!])(?=\s|$)/g, '$1').replace(/\bO (n log n|log n|n ?\^\{\d\}|n ?\+ ?k|1|n)(?! ?(?:log|\+|\^))(?=[\s,.;|]|$)/g, 'O($1)').trim();
 
+// Worked examples and word problems: worth reading, but what they say is about
+// the example ("the alarm turns on when a door opens"), not about the lesson.
+const STORY = /^examples?\b|\bexamples?\)?$|\bexample\s*\d+\b|\bword problems?\b|\bpractice\b|\bexercises?\b|\bcase study\b/i;
+
 function toTopic(s, seenTerms, { name, slides, title, unpaged, samples }) {
   // Whole words only: the halves of a word cut at a line end do not count.
   const cut = (l) => l && /\p{L}-\s*$/u.test(l.text);
@@ -445,13 +499,16 @@ function toTopic(s, seenTerms, { name, slides, title, unpaged, samples }) {
   if (s.chapter && s.chapter !== s.title && words(s.title).length <= 2) t.title = s.chapter + ': ' + s.title;
   const addTerm = (d) => {
     if (!d || !goodTerm(d)) return false;
+    // "NEXT STATE" was a heading; as a term it need not shout
+    if (words(d.term).length > 1 && d.term === d.term.toUpperCase() && letters(d.term) > 7) d = { ...d, term: cap(d.term.toLowerCase()) };
     const k = norm(d.term);
     if (!seenTerms.has(k)) { seenTerms.add(k); t.terms.push(d); }
     return true;
   };
   let prose = 0;
   let lead = s.title;
-  let ask = !NOT_LESSON.test(s.title); // false under "Objectives", "Exercises" and the like
+  const story = STORY.test(s.title) || STORY.test(title);
+  let ask = !story && !NOT_LESSON.test(s.title); // false under "Objectives", "Exercises" and the like
   const fact = (x) => {
     x = x.replace(/\s+to do (?:this|that|so)\.$/, '.');
     // "The class Baby has ..." is about the sample program, not the lesson
@@ -464,7 +521,7 @@ function toTopic(s, seenTerms, { name, slides, title, unpaged, samples }) {
   };
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
-    if (b.type === 'h') { t.body.push('### ' + b.text); lead = b.text; ask = !NOT_LESSON.test(b.text); continue; }
+    if (b.type === 'h') { t.body.push('### ' + b.text); lead = b.text; ask = !story && !NOT_LESSON.test(b.text) && !STORY.test(b.text); continue; }
     if (b.type === 'code') {
       const run = [];
       for (; i < blocks.length && blocks[i].type === 'code'; i++) run.push(blocks[i]);
@@ -486,7 +543,7 @@ function toTopic(s, seenTerms, { name, slides, title, unpaged, samples }) {
       while (blocks[i + 1] && blocks[i + 1].type === 'n' && follows(run[run.length - 1].n, blocks[i + 1].n)) run.push(blocks[++i]);
       // "2. Convert the integer part" with 2.1, 2.2, 2.3 under it: the small steps say it all
       const small = run.filter((r, k) => !(run[k + 1] && String(run[k + 1].n).startsWith(r.n + '.')));
-      const items = small.map((r) => tidy(r.text).replace(/\brepeat (?:step )?\d+\.\d+/i, 'Repeat that'));
+      const items = small.map((r) => tidy(r.text).replace(/\s+a[.)]\s.*\sb[.)]\s.*$/, '').replace(/\brepeat (?:step )?\d+\.\d+/i, 'Repeat that'));
       const doing = items.filter((x) => isCommand(x)).length >= items.length * 0.7;
       if (ask && small.length >= 3 && String(run[0].n) === '1' && (doing || /\b(?:steps?|procedure|algorithm|how to|process|order|sequence|method|phases?|stages?)\b/i.test(lead)) && items.every((x) => words(x).length >= 2 && x.length < 220 && wordy(x) > 0.5 && !/[:,]$/.test(x))) t.steps.push({ title: stepTitle(lead, s.title), items });
       else t.body.push(...run.map((r) => r.n + '. ' + tidy(r.text)));
@@ -499,7 +556,7 @@ function toTopic(s, seenTerms, { name, slides, title, unpaged, samples }) {
     prose += text.length;
     t.body.push(b.type === 'li' ? '- ' + text : text);
     if (isObjective(text) || SKIP_LEAD.test(text)) { lead = text; ask = false; continue; }
-    if (b.type !== 'li' && !NOT_LESSON.test(s.title) && !ask && /:$/.test(text)) ask = true;
+    if (b.type !== 'li' && !NOT_LESSON.test(s.title) && !ask && !story && /:$/.test(text)) ask = true;
     const under = lead;
     lead = text;
     const note = text.match(/^(?:note|remember|important|tip|key point|reminder|take note)\s*(?:#?\d+)?\s*[:!\-–—]\s*(.{10,})$/i);
@@ -533,7 +590,7 @@ const MATHY = /[_^]\{|[=<>≤≥√∑∫]|\b\w+\[|[{};]/;
 
 const SKIP_LEAD = /^(?:objectives?|learning (?:outcomes?|objectives?)|(?:practice|sample) problems?|tasks?|drills?|references?|problem domain)\b.{0,20}:?$/i;
 const follows = (a, b) => { const [x, y = 0] = String(a).split('.').map(Number); const [u, v = 0] = String(b).split('.').map(Number); return u === x ? v === y + 1 : u === x + 1 && v <= 1; };
-const stepTitle = (lead, title) => (words(lead).length <= 10 && !/^\W/.test(lead) ? lead : title).replace(/\s*[:.\-]+$/, '');
+const stepTitle = (lead, title) => (words(lead).length <= 10 && !/^\W|^(?:given|to|the following|follow|here|these)\b/i.test(lead) ? lead : title).replace(/\s*[:.\-]+$/, '');
 
 function goodTerm({ term, def }) {
   return !NOT_A_TERM.test(term) && letters(term) >= 2 && wordy(term) > 0.75 && words(term).length <= 6 && !MATHY.test(term) && def.length <= 320 && wordy(def) > 0.65 && !MATHY.test(def) && strictTerm(term, def);

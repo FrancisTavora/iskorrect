@@ -11,7 +11,7 @@ import * as tabLearn from './learn.js';
 
 const NOTE = {
   learn: 'Read each topic, short version first', practice: 'Quizzes and mock exams', flashcards: 'Key terms, front and back', exams: 'Past exams with answers',
-  steps: 'Walk through processes in order', tools: 'Solvers that show every step', written: 'Essay prompts with model answers', classmates: 'Questions classmates remember',
+  steps: 'Walk through processes in order', tools: 'Type your own problem, see every step', written: 'Essay prompts with model answers', classmates: 'Questions classmates remember',
 };
 const SHOW = 6;
 

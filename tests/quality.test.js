@@ -65,7 +65,7 @@ test('ideas: terms, with singular and plural', () => {
 
 test('kinds and choices steer the questions; old settings still work', () => {
   const s = kiln.settings;
-  const only = { ...s, kinds: { term: 1, fact: 0, list: 0, steps: 0, trap: 0 } };
+  const only = { ...s, kinds: { term: 1, fact: 0, list: 0, steps: 0, trap: 0, solve: 0, core: 0 } };
   assert.ok(questionPool(kiln, only).length > 0);
   assert.ok(questionPool(kiln, only).every((q) => q.ref.kind === 'term'));
   const three = questionPool(kiln, { ...s, choices: 3 }).filter((q) => q.type === 'mc');
@@ -85,7 +85,7 @@ test('true and false stay balanced, one note is not asked over and over', () => 
 });
 
 test('tweaks: what to ask about and choices', () => {
-  assert.deepEqual(parseTweak('only definitions', kiln).settings.kinds, { term: 1, fact: 0, list: 0, steps: 0, trap: 0 });
+  assert.deepEqual(parseTweak('only definitions', kiln).settings.kinds, { term: 1, fact: 0, list: 0, steps: 0, trap: 0, solve: 0, core: 0 });
   assert.equal(parseTweak('no lists, 5 choices', kiln).settings.choices, 5);
   assert.equal(parseTweak('no lists', kiln).settings.kinds.list, 0);
   // a topic about lists means the topic

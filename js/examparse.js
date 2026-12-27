@@ -419,7 +419,7 @@ export function findFigures(pages) {
         kind: isTable ? 'table' : 'figure',
         caption: clean(l.text),
         page: p.n,
-        box: { x: Math.max(0, left - 8), y: Math.max(0, top), w: Math.min(p.width || 595, right + 8) - Math.max(0, left - 8), h: bottom - top },
+        box: { x: Math.max(0, left - 8) + (p.box?.x || 0), y: Math.max(0, top) + (p.box?.y || 0), w: Math.min(p.width || 595, right + 8) - Math.max(0, left - 8), h: bottom - top }, // on the whole sheet
         capTop: l.top,
       });
       l.isCaption = true;

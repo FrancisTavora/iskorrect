@@ -14,7 +14,7 @@ export const QUESTION_TYPES = {
 
 export const DEFAULT_SETTINGS = {
   types: { tf: 1, mc: 1, id: 1, order: 1 }, // weights, 0 = off. id includes fill-in-the-blank
-  kinds: { term: 1, fact: 1, list: 1, steps: 1, trap: 1 }, // what is asked about, 0 = leave out. See ASK_ABOUT
+  kinds: { term: 1, fact: 1, list: 1, steps: 1, trap: 1, solve: 1, core: 1 }, // what is asked about, 0 = leave out. See ASK_ABOUT
   difficulty: 'normal', // easy | normal | hard
   choices: 0, // options in a multiple choice: 3, 4, 5, or 0 to follow the difficulty
   count: 30, // questions in a practice set
@@ -33,6 +33,8 @@ export const ASK_ABOUT = {
   list: 'Lists and tables',
   steps: 'Steps in order',
   trap: 'Tricky statements',
+  solve: 'Problems to solve',
+  core: 'Textbook basics',
 };
 
 export const DIFFICULTIES = ['easy', 'normal', 'hard'];
@@ -79,6 +81,7 @@ export function normalizePack(raw, opts = {}) {
       id,
       title: str(t.title) || 'Topic ' + (i + 1),
       ...(str(t.pages) ? { pages: str(t.pages) } : {}), // where it came from, e.g. "Sorting.pdf, pages 40–72"
+      ...(str(t.unit) ? { unit: str(t.unit).slice(0, 120) } : {}), // the chapter its file belongs to
       tldr: str(t.tldr),
       tldrAuto: !!t.tldrAuto,
       body: str(t.body),
@@ -189,7 +192,7 @@ function normalizeQuestion(q, i, findTopic) {
 // ---- Exams: real exam papers with problems, figures, answers and solutions ----
 
 // Interactive step-by-step tools a pack can turn on (js/tools/).
-export const TOOL_IDS = ['resistor', 'base', 'kmap', 'truthtable', 'flipflop', 'detector'];
+export const TOOL_IDS = ['resistor', 'base', 'kmap', 'truthtable', 'flipflop', 'detector', 'sort', 'heap', 'hash', 'graph', 'roots', 'numeric', 'states', 'design', 'blocks'];
 
 const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0; };
 // Only pictures stored inside the pack (data URLs) are allowed, so a shared

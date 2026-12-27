@@ -9,6 +9,7 @@ import { renderResults } from './results.js';
 import { begin, startQuick, startMissed, getSession, putSession } from './quizstart.js';
 import { setTop } from './chrome.js';
 import { icon as line } from './icons.js';
+import { toolDemo, textbookNote } from './demo.js';
 import { h, toast } from './util.js';
 
 export const id = 'practice';
@@ -287,7 +288,8 @@ function feedback_(q, response, onRight) {
     h('b', {}, (ok ? '✓ Correct' : response === undefined ? 'Now you know' : '✗ Not quite') + '.' + extra),
     !ok && h('div', {}, 'Answer: ', h('b', {}, answerText(q))),
     q.why && h('div', { class: 'muted' }, q.why),
-    !ok && onRight && h('button', { type: 'button', class: 'linkish small', onclick: onRight }, 'My answer means the same. Count it right'));
+    toolDemo(q.see), textbookNote(q),
+    !ok && onRight && q.kind !== 'solve' && h('button', { type: 'button', class: 'linkish small', onclick: onRight }, 'My answer means the same. Count it right'));
 }
 
 function answerUi(q, answers, isLocked, showFb, lock, redraw, changed) {

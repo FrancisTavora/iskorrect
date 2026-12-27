@@ -94,6 +94,15 @@ const TOOL_HELP = {
   kmap: 'kmap: input { "vars": 4, "ones": "2 3 5 7", "dcs": "10 11" }',
   truthtable: 'truthtable: input is a Boolean expression string like "AB\' + A\'C"',
   flipflop: 'flipflop: input { "cfg": [{"t":"JK","a":"1","b":"1"},{"t":"D","a":"Q2\'"},{"t":"JK","a":"Q2","b":"Q1"}], "start": "111", "n": 3 } (flip-flops Q2, Q1, Q0; t is D, JK or T)',
+  sort: 'sort: input { "algo": "insertion", "list": "29 10 14 37" } (algo is insertion, selection, bubble, merge, quick, heap, counting or radix)',
+  heap: 'heap: input { "kind": "max", "op": "build", "list": "4 10 3 5 1", "extra": "" } (op is build, insert each, insert or delete; extra = values to insert, or how many times to delete)',
+  hash: 'hash: input { "way": "chain", "keys": "15 22 8", "m": 7 } (way is chain, linear, quadratic or double)',
+  graph: 'graph: input { "algo": "dijkstra", "edges": "A B 4\\nA C 1", "source": "A" } (algo is bfs, dfs, kruskal, prim or dijkstra)',
+  roots: 'roots: input { "method": "newton", "f": "x^2 - 3", "a": "2", "b": "", "c": "", "n": "5" } (method is bisection, falsepos, fixed, newton, secant or muller)',
+  numeric: 'numeric: input { "method": "trapezoid", "f": "x^2 + 1", "a": "0", "b": "2", "h": "0.1", "n": "1" } (method is diff, euler, trapezoid, simpson13 or simpson38)',
+  states: 'states: input { "rows": "a b c 0 0\\nb d e 0 1" } (state, next for 0, next for 1, output for 0, output for 1)',
+  design: 'design: input { "type": "JK", "next": "00 01 01 10 10 11 11 00" } (next state of flip-flops A B for ABx = 000 to 111)',
+  blocks: 'blocks: input { "vars": "A B C", "ones": "1 3 5 6", "via": "A" } (decoder and multiplexer versions of one output; via = the variable on the data inputs)',
   detector: 'detector: input { "pattern": "10011", "overlap": true, "mealy": false, "input": "100110011" }',
 };
 

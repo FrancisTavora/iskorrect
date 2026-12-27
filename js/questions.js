@@ -9,6 +9,7 @@
 // See docs/PACK_FORMAT.md ("Questions the engine makes") for the shape.
 
 import { normalizeSettings, QUESTION_TYPES } from './schema.js';
+import { skillsFor, solveQuestions, coreQuestions } from './solve/skills.js';
 import { makeRng, shuffle, hashId } from './rng.js';
 import { soundFact, strictFact, soundTerm, strictTerm, conceptsOf, listsOf, tablesOf, flipped, oneOpposite, stems, words as split } from './quality.js';
 
@@ -151,6 +152,10 @@ function overlaps(a, b) {
   return both === Math.min(A.size, B.size);
 }
 
+// "heap data structure" and "min-heap": a wider and a narrower name for one thing.
+const EXTRA = /\b(?:data structures?|algorithms?|methods?|techniques?|circuits?|devices?|binary)\b/gi;
+const sameCore = (a, b) => { const [x, y] = [a, b].map((s) => s.replace(EXTRA, ' ').trim()); return !!x && !!y && overlaps(x, y); };
+
 // Would the sentence be right with this idea in it too? Yes when the notes say
 // nearly the same of it: "Quicksort runs in O(n log n) time on average".
 function alsoTrue(sentence, c, known) {
@@ -175,6 +180,12 @@ function kindOf(narrow, wide, known) {
 // "O(n^2)" and "O( n² )" are one running time.
 const costsIn = (s) => (String(s).match(/[OΘΩ]\s?\([^()]*(?:\([^()]*\))?[^()]*\)/g) || []).map((x) => x.replace(/[\s^]/g, '').replace(/²/g, '2').replace(/³/g, '3').toLowerCase());
 
+const KNOWN_COSTS = [
+  [/^merge[- ]?sorts?$/i, ['o(nlogn)']], [/^heap[- ]?sorts?$/i, ['o(nlogn)']], [/^quick[- ]?sorts?$/i, ['o(nlogn)', 'o(n2)']],
+  [/^(?:insertion|bubble)[- ]?sorts?$/i, ['o(n)', 'o(n2)']], [/^selection[- ]?sorts?$/i, ['o(n2)']], [/^counting[- ]?sorts?$/i, ['o(n+k)', 'o(n)']],
+  [/^radix[- ]?sorts?$/i, ['o(d(n+k))', 'o(n+k)', 'o(nk)', 'o(n)']], [/^binary search$/i, ['o(logn)', 'o(1)']], [/^linear search$/i, ['o(n)', 'o(1)']],
+];
+
 const subjectAt = (fact, w) => { const i = fact.search(wordRe(w)); return i >= 0 && i < 5; };
 
 // Do the notes ever start a sentence with it? ("Quicksort runs ...")
@@ -192,7 +203,21 @@ function fitsOthers(x, known) {
 }
 
 // Wrong choices for a word taken out of a fact.
-function wrongConcepts(answer, fact, topicId, concepts, n, diff, rng, known) {
+// In text read out of a file (`common` is given then), keep only ideas of the same family: a
+// shared word ("next state", "present state"), a shared ending ("quicksort",
+// "merge sort"), or words the lesson keeps using together ("edges", "vertices").
+const SAME_THING = [['vertex', 'node'], ['vertice', 'node'], ['edge', 'arc'], ['array', 'list'], ['root', 'zero'], ['method', 'function']];
+const lastWord = (s) => normText(s).split(' ').pop().replace(/s$/, '');
+function sameFamily(a, c, known, common) {
+  const [x, y] = [lastWord(a), lastWord(c.text)];
+  if (x === y || x.length > 5 && y.length > 3 && x.endsWith(y) || y.length > 5 && x.length > 3 && y.endsWith(x)) return true;
+  if ([...stemSet(c.text)].some((w) => stemSet(a).has(w))) return true;
+  if (common(a) || common(c.text) || /\s/.test(a.trim()) || /\s/.test(c.text)) return false;
+  c.said ||= known.filter((k) => c.forms.some((f) => hasWord(k, f)));
+  return c.said.filter((k) => hasWord(k, a) || hasWord(k, x) || hasWord(k, x + 's')).length >= 3;
+}
+
+function wrongConcepts(answer, fact, topicId, concepts, n, diff, rng, known, common = null) {
   const own = concepts.find((c) => c.forms.some((f) => normKey(f) === normKey(answer)));
   const inFact = stemSet(fact);
   const mine = stemSet(answer);
@@ -203,11 +228,13 @@ function wrongConcepts(answer, fact, topicId, concepts, n, diff, rng, known) {
   const pool = [];
   for (const c of near) {
     const theirs = [...stemSet(c.text)];
-    if (overlaps(c.text, answer) || theirs.every((w) => inFact.has(w))) continue;
+    if (overlaps(c.text, answer) || sameCore(c.text, answer) || common && (/^\p{L}+(?:ary|onic|ating)$/iu.test(c.text) || c.text.length > 4 && lower(fact).includes(lower(c.text).replace(/s$/, ''))) || theirs.every((w) => inFact.has(w))) continue;
     // match "instances" with "attributes", "instance" with "attribute"
     const text = c.forms.slice().sort((a, b) => shapeGap(answer, a) - shapeGap(answer, b))[0];
     const gap = shapeGap(answer, text);
     if (gap >= 2) continue;
+    if (SAME_THING.some((p) => p.includes(lastWord(answer)) && p.includes(lastWord(text)))) continue;
+    if (common && !sameFamily(answer, c, known, common)) continue;
     if (alsoTrue(fact.replace(wordRe(answer), '$1' + text), c, known)) continue;
     if (kindOf(answer, c.text, known)) continue;
     // insertion sort is O(n²) too: only an idea whose own running times are known and differ
@@ -266,10 +293,12 @@ function blankTargets(fact, concepts, difficulty) {
 }
 
 // A believable false version of a true sentence, or null.
-function falseFact(fact, topicId, concepts, targets, rng, known, diff) {
+function falseFact(fact, topicId, concepts, targets, rng, known, diff, common) {
   const flip = flipped(fact, rng);
   if (flip && !known.some((k) => normKey(k) === normKey(flip.text))) return { ...flip, tier: 0 };
+  const negative = /\b(?:no|not|never|cannot)\b/i.test(fact); // "there is no rule for X" is often true of Y too
   for (const hit of targets) {
+    if (common && negative && !hit.number) continue;
     if (hit.number) {
       const n = parseFloat(hit.text.replace(/,/g, ''));
       let alt;
@@ -278,7 +307,7 @@ function falseFact(fact, topicId, concepts, targets, rng, known, diff) {
       else alt = Math.round(n * 2 * 100) / 100;
       return { text: fact.slice(0, hit.index) + alt + fact.slice(hit.index + hit.text.length), changed: hit.text, to: String(alt), tier: 0 };
     }
-    const [other] = wrongConcepts(hit.text, fact, topicId, concepts, 1, diff === 'easy' ? 'normal' : 'hard', rng, known);
+    const [other] = wrongConcepts(hit.text, fact, topicId, concepts, 1, diff === 'easy' ? 'normal' : 'hard', rng, known, common);
     if (!other || shapeGap(hit.text, other) >= 1.5) continue;
     const plain = /^\p{Lu}\p{Ll}[\p{Ll}\s-]*$/u.test(other); // "Attributes", not "Rizal" in a sentence that keeps capitals
     const to = hit.index === 0 && /^\p{Lu}/u.test(hit.text) ? cap(other) : plain && /^\p{Ll}/u.test(hit.text) ? other.charAt(0).toLowerCase() + other.slice(1) : other;
@@ -289,6 +318,8 @@ function falseFact(fact, topicId, concepts, targets, rng, known, diff) {
   return null;
 }
 
+// "Output is determined by ...": of what? The topic's name says it.
+const BARE = /^(?:the )?(?:outputs?|inputs?|results?|values?|order|size|number|complexity|running time)\s+(?:is|are|can|cannot|depends?|changes?|must|will|does|has|have)\b/i;
 const PRONOUN = /^(it|its|it's|they|their|them|he|his|she|her|this|these|those|that)\b/i;
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -308,7 +339,16 @@ export function questionPool(pack, settings) {
   // Text read out of a file is judged harder than notes someone typed.
   const okTerm = (x, t) => (t.pages ? strictTerm : soundTerm)(x.term, x.def);
   const okFact = (f, t) => (t.pages ? strictFact(f) : soundFact(f));
-  const allTermObjs = pack.topics.flatMap((t) => t.terms.filter((x) => okTerm(x, t)).map((x) => ({ ...x, topic: t.id })));
+  // "Decoder" in the slides and "Decoders" in the handout are one term: ask the
+  // fuller meaning, and never offer both as choices.
+  const byName = new Map();
+  for (const t of pack.topics) for (const x of t.terms) {
+    if (!okTerm(x, t)) continue;
+    const k = [...stems(x.term)].sort().join(' ') || x.term;
+    if (!byName.has(k) || x.def.length > byName.get(k).x.def.length) byName.set(k, { x, t });
+  }
+  const main = new Set([...byName.values()].map((e) => e.x));
+  const allTermObjs = pack.topics.flatMap((t) => t.terms.filter((x) => main.has(x)).map((x) => ({ ...x, topic: t.id })));
   const termCands = allTermObjs.map((x) => ({ text: x.term, cmp: x.def, topic: x.topic }));
   const defCands = allTermObjs.map((x) => ({ text: x.def, topic: x.topic }));
   const concepts = conceptsOf(pack.topics, okTerm);
@@ -317,10 +357,14 @@ export function questionPool(pack, settings) {
     const costs = costsIn([t.body, ...t.facts].join('\n'));
     if (costs.length) for (const c of concepts) if (overlaps(t.title, c.text)) c.costs = new Set([...(c.costs || []), ...costs]);
   }
+  // ... and what everyone knows, for the times the slides give only one of them
+  for (const c of concepts) for (const [re, costs] of KNOWN_COSTS) if (re.test(c.text)) c.costs = new Set([...(c.costs || []), ...costs]);
   const known = pack.topics.flatMap((t) => [...t.facts, ...t.terms.map((x) => x.term + ' is ' + x.def)]);
   const facts = pack.topics.flatMap((t) => t.facts);
   // "at most its parent" (max-heap) and "at least its parent" (min-heap): each is
   // right only under its own heading, so alone neither can be asked.
+  // "root" in a chapter on roots: blanking it out asks nothing
+  const common = remember((w) => facts.length >= 8 && facts.filter((f) => hasWord(f, w) || hasWord(f, w + 's')).length > facts.length * 0.15);
   const needsContext = oneOpposite(facts);
   const lists = new Map(pack.topics.map((t) => [t.id, listsOf(t)]));
   const stepCands = pack.topics.flatMap((t) => t.steps.flatMap((l) => l.items.map((it) => ({ text: it, topic: t.id }))));
@@ -336,8 +380,10 @@ export function questionPool(pack, settings) {
   const ids = new Set();
   const add = (q, key) => {
     q.id = hashId([q.type, key, q.prompt].join('|'), 'g-');
-    if (ids.has(q.id)) return;
+    const same = [q.type, normKey(q.prompt), q.type === 'mc' ? normKey(q.options[q.answer]) : ''].join('|');
+    if (ids.has(q.id) || q.kind !== 'solve' && q.kind !== 'authored' && ids.has(same)) return; // the same line in two files is asked once
     ids.add(q.id);
+    ids.add(same);
     out.push(q);
   };
   const rngFor = (...k) => makeRng(seed, diff, ...k);
@@ -351,7 +397,7 @@ export function questionPool(pack, settings) {
     // --- terms
     const useTerm = some(t, 'terms');
     t.terms.forEach((x, i) => {
-      if (useTerm && !useTerm.has(i) || !okTerm(x, t)) return;
+      if (useTerm && !useTerm.has(i) || !main.has(x)) return;
       const src = 'term:' + t.id + ':' + i;
       const ref = { kind: 'term', topic: t.id, term: x.term };
       const why = x.term + ': ' + x.def;
@@ -390,13 +436,13 @@ export function questionPool(pack, settings) {
       const ref = { kind: 'fact', topic: t.id, fact: f };
       // "It needs O(n) memory" means little alone: say what "it" is, unless
       // the topic title would give the answer away.
-      const ctx = (hidden) => (PRONOUN.test(f) && !(hidden && t.title.toLowerCase().includes(hidden.toLowerCase())) ? t.title + ': ' : '');
+      const ctx = (hidden) => ((PRONOUN.test(f) || BARE.test(f) || /\b(?:this|the) (?:method|algorithm|technique|approach)\b/i.test(f) && !hasWord(f, t.title)) && !(hidden && t.title.toLowerCase().includes(hidden.toLowerCase())) ? t.title + ': ' : '');
       // "Merge sort: It needs O(n) ...": merge sort is already said
       const ideas = PRONOUN.test(f) ? concepts.filter((c) => !overlaps(c.text, t.title)) : concepts;
       const targets = blankTargets(f, ideas, diff);
       if (twin < 0) add({ topic: t.id, type: 'tf', kind: 'fact', prompt: ctx() + f, answer: true, why: 'True. ' + f, ref, src, source: 'generated', tier: targets.length ? 1 : 2 }, key + ':tf1');
       let r = rngFor(key, 'tf-false');
-      const ff = falseFact(f, t.id, ideas, targets, r, known, diff);
+      const ff = falseFact(f, t.id, ideas, targets, r, known, diff, t.pages ? common : null);
       if (ff) add({ topic: t.id, type: 'tf', kind: 'fact', prompt: ctx(ff.changed) + ff.text, answer: false, why: 'False. It is "' + ff.changed + '", not "' + ff.to + '". ' + f, ref, src, source: 'generated', tier: ff.tier }, key + ':tf0');
 
       const b = targets[0];
@@ -405,11 +451,11 @@ export function questionPool(pack, settings) {
       if (words(prompt).length < 4) return;
       // Typing the word is fair only when the notes make it a term, or it is a number.
       const only = b.number || !concepts.some((c) => c !== b.concept && !overlaps(c.text, b.text) && !c.forms.some((x) => hasWord(f, x)) && alsoTrue(f.replace(wordRe(b.text), '$1' + c.text), c, known));
-      if (only && (b.number || b.weight >= 3 || b.text.includes(' ') && leads(b.concept, known))) add({ topic: t.id, type: 'id', kind: 'fill', prompt, answer: [...new Set([...answerVariants(b.text), ...(b.concept ? b.concept.forms : [])])], hint: diff === 'easy' ? hintFor(b.text) : '', why: f, ref, src, source: 'generated', tier: 1 }, key + ':fill');
+      if (only && !(t.pages && !b.number && common(b.text)) && (b.number || b.weight >= 3 || b.text.includes(' ') && leads(b.concept, known))) add({ topic: t.id, type: 'id', kind: 'fill', prompt, answer: [...new Set([...answerVariants(b.text), ...(b.concept ? b.concept.forms : [])])], hint: diff === 'easy' ? hintFor(b.text) : '', why: f, ref, src, source: 'generated', tier: 1 }, key + ':fill');
       if (b.isTerm) {
         r = rngFor(key, 'mc-fill');
-        const wrong = wrongConcepts(b.text, f, t.id, ideas, nOpts - 1, diff, r, known);
-        if (wrong.length >= Math.min(3, nOpts - 1)) {
+        const wrong = wrongConcepts(b.text, f, t.id, ideas, nOpts - 1, diff, r, known, t.pages ? common : null);
+        if (wrong.length >= (t.pages ? 2 : Math.min(3, nOpts - 1))) {
           const [right, ...rest] = sameCase([b.text, ...wrong]);
           add(mc({ topic: t.id, kind: 'fill', prompt: 'Fill in the blank: ' + prompt.replace(/\b(a)n? _____/i, '$1(n) _____'), why: f, ref, src, source: 'generated', tier: 1 }, right, rest, r), key + ':mc-fill');
         }
@@ -493,8 +539,8 @@ export function questionPool(pack, settings) {
         for (let k = 0; k < items.length - 1; k++) {
           const r = rngFor(src, 'next', k);
           const same = items.filter((_, j) => j !== k && j !== k + 1).map((text) => ({ text, topic: t.id }));
-          const wrong = pickDistractors(items[k + 1], same.concat(stepCands.filter((c) => !items.includes(c.text))), t.id, nOpts - 1, diff === 'easy' ? 'normal' : diff, r);
-          if (wrong.length >= 2) add(mc({ topic: t.id, kind: 'next-step', prompt: 'In "' + list.title + '", what comes right after: ' + items[k] + '?', why: 'Step ' + (k + 1) + ': ' + items[k] + ' → step ' + (k + 2) + ': ' + items[k + 1], ref: { kind: 'steps', topic: t.id, list: li, from: k, to: k + 1, highlight: k + 1 }, src: src + ':' + k, source: 'generated' }, items[k + 1], wrong, r), src + ':next:' + k);
+          const wrong = pickDistractors(items[k + 1], same.concat(stepCands.filter((c) => !items.some((x) => normKey(x) === normKey(c.text)))), t.id, nOpts - 1, diff === 'easy' ? 'normal' : diff, r);
+          if (wrong.length >= 2) add(mc({ topic: t.id, kind: 'next-step', prompt: 'In "' + list.title + '", what comes right after: ' + items[k].replace(/\.$/, '') + '?', why: 'Step ' + (k + 1) + ': ' + items[k] + ' → step ' + (k + 2) + ': ' + items[k + 1], ref: { kind: 'steps', topic: t.id, list: li, from: k, to: k + 1, highlight: k + 1 }, src: src + ':' + k, source: 'generated' }, items[k + 1], wrong, r), src + ':next:' + k);
         }
       }
     });
@@ -513,11 +559,20 @@ export function questionPool(pack, settings) {
     add(made, src);
   }
 
+  // --- methods the lessons teach (sorting, Newton's method, ...): fresh problems
+  // with computed answers, and the textbook basics
+  const found = skillsFor(pack.topics).filter((f) => !hidden.has(f.topic.id));
+  const extra = [...(s.kinds.solve > 0 ? solveQuestions(found, rngFor, { hard: diff === 'hard' }) : []), ...(s.kinds.core > 0 ? coreQuestions(found) : [])];
+  for (const { right, wrong, ...q } of extra) {
+    const base = { ...q, ref: { kind: q.kind, topic: q.topic }, source: 'generated' };
+    add(q.type === 'mc' ? mc(base, right, shuffle(wrong, rngFor(q.src, 'wrong', q.prompt)).slice(0, nOpts - 1), rngFor(q.src, q.prompt)) : q.type === 'id' ? { ...base, hint: diff === 'easy' ? 'Work it out on paper first' : '' } : base, q.src);
+  }
+
   return out.filter((q) => (s.types[q.type] ?? 0) > 0 && (q.kind === 'authored' || s.kinds[aboutOf(q)] > 0));
 }
 
 // Which of ASK_ABOUT (schema.js) a question falls under.
-const ABOUT = { term: 'term', def: 'term', fact: 'fact', fill: 'fact', list: 'list', steps: 'steps', 'next-step': 'steps', trap: 'trap' };
+const ABOUT = { term: 'term', def: 'term', fact: 'fact', fill: 'fact', list: 'list', steps: 'steps', 'next-step': 'steps', trap: 'trap', solve: 'solve', core: 'core' };
 export const aboutOf = (q) => ABOUT[q.kind] || 'fact';
 
 function hintFor(text) {
@@ -657,6 +712,7 @@ export function checkAnswer(q, response) {
   }
   if (q.type === 'mc') return Number(response) === q.answer;
   if (q.type === 'order') return Array.isArray(response) && response.length === q.answer.length && response.every((v, i) => Number(v) === q.answer[i]);
+  if (q.kind === 'solve') { const ok = sameNumbers(q.answer, response); if (ok != null) return ok; }
   const got = normText(response);
   if (!got) return false;
   return q.answer.some((a) => {
@@ -666,6 +722,24 @@ export function checkAnswer(q, response) {
     const tol = want.length >= 10 ? 2 : want.length >= 5 ? 1 : 0;
     return tol > 0 && levenshtein(got, want) <= tol;
   });
+}
+
+// Computed answers: "-1.14" is not "1.14", "0.50" is "0.5", and rounding one
+// digit earlier or later is fine. null when the answer is not plain numbers.
+const numbers = (s) => {
+  const parts = String(s).replace(/[−–]/g, '-').replace(/^\s*[a-z]\w*\s*=\s*/i, '').trim().split(/[\s,;]+/).filter(Boolean);
+  return parts.length && parts.every((p) => /^-?(?:\d+\.?\d*|\.\d+)$/.test(p)) ? parts : null;
+};
+function sameNumbers(answers, response) {
+  const want = answers.map(numbers);
+  if (want.some((w) => !w)) return null;
+  const got = numbers(response);
+  if (!got) return false;
+  return want.some((w) => w.length === got.length && w.every((x, i) => {
+    if (!x.includes('.')) return Number(x) === Number(got[i]);
+    const places = Math.min(x.split('.')[1].length, (got[i].split('.')[1] || '').length);
+    return places >= Math.min(2, x.split('.')[1].length) && Math.abs(Number(x) - Number(got[i])) <= 1.0001 * 10 ** -places;
+  }));
 }
 
 // For order questions: how many positions are right (for partial feedback).

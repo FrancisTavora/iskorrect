@@ -17,7 +17,7 @@ import { packMenu } from './manage.js';
 import * as tweakbox from './tweakbox.js'; // Phase 5
 import { renderReviewerTools } from './ai-settings.js'; // Phase 7
 
-export const MODULES = [exams, learn, practice, flashcards, steps, tools, written, classmates];
+export const MODULES = [exams, learn, practice, flashcards, tools, steps, written, classmates];
 const IN_BAR = 4; // tabs next to Overview; the rest are on the overview
 const SHORT = { flashcards: 'Cards', classmates: 'Classmates' };
 const QUIZ = { custom: 'Custom quiz', mock: 'Mock exam', quiz: 'Quiz' }; // screens under Practice
@@ -32,7 +32,9 @@ export function render(el, id, tab, arg) {
   const reload = () => render(el, id, tab, arg);
   const ctx = { store, reload };
   const hidden = pack.settings?.hiddenTabs || [];
-  const mods = MODULES.filter((m) => m.hasContent(pack) && !hidden.includes(m.id));
+  let mods = MODULES.filter((m) => m.hasContent(pack) && !hidden.includes(m.id));
+  // Tools also holds the step lists, so there is one place to walk through things.
+  if (mods.includes(tools)) { mods = mods.filter((m) => m !== steps); if (tab === 'steps') tab = 'tools'; }
   const seen = store.getProgress(id);
   try { store.setProgress(id, { ...seen, seen: new Date().toISOString() }); } catch { /* full: only the order on Home suffers */ }
 

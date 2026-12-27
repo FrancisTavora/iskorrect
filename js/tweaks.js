@@ -136,6 +136,8 @@ const KIND_WORDS = [
   ['fact', 'facts?(?: and details?)?|details?'],
   ['list', 'enumerations?|lists?(?: and tables?)?|tables?'],
   ['steps', 'procedures?|step(?:s)? questions?|steps in order'],
+  ['solve', '(?:problems?(?: to solve| solving)?|comput(?:ation(?:al|s)?|ing|ed)(?: problems?| items?)?|solving|calculations?)'],
+  ['core', '(?:textbook )?basics|textbook (?:facts|questions)'],
   ['trap', '(?:tricky|trick|trap) (?:questions?|statements?|ones|items?)|traps?'],
 ];
 function kindTokens(s, pack) {

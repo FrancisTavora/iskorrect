@@ -264,7 +264,9 @@
       "fact": 1,
       "list": 1,
       "steps": 1,
-      "trap": 1
+      "trap": 1,
+      "solve": 1,
+      "core": 1
     },
     "choices": 0,
     "difficulty": "normal",

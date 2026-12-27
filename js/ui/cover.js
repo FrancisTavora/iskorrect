@@ -2,6 +2,8 @@
 // example a Google Classroom post) and only those topics are quizzed. What was
 // understood is always shown and can be corrected by hand.
 import { store } from '../store.js';
+import { parseFormat } from '../generator.js';
+import { QUESTION_TYPES } from '../schema.js';
 import { matchCoverage } from '../coverage.js';
 import { h, toast } from './util.js';
 import { setTop } from './chrome.js';
@@ -53,6 +55,8 @@ export function coverPanel(state, { onChange = () => {} } = {}) {
         state.off = new Set();
         said.append(h('p', {}, 'I could not find a topic in that, so everything is still included. Tick the topics yourself below.'));
       }
+      const fmt = parseFormat(ta.value);
+      if (fmt.length) said.append(h('p', {}, h('b', {}, 'Your mock exam will have: '), fmt.map((f) => f.count + ' ' + QUESTION_TYPES[f.type].toLowerCase()).join(', ') + '.'));
       if (r.missing.length) said.append(h('p', { class: 'error' }, 'Not in your files: ' + r.missing.join(', ') + '.'));
     } else if (!ta.value.trim()) state.off = new Set();
     drawPicks(!!ta.value.trim());
@@ -102,7 +106,9 @@ export function coverPanel(state, { onChange = () => {} } = {}) {
 export function applyCover(pack, state) {
   const hidden = pack.topics.filter((t) => state.off.has(topicKey(t))).map((t) => t.id);
   const every = hidden.length >= pack.topics.length; // nothing ticked: same as no choice
-  return { ...pack, coverage: (state.text || '').trim(), settings: { ...pack.settings, hidden: every ? [] : hidden } };
+  const format = parseFormat(state.text || '');
+  const exam = format.length ? { ...pack.exam, format } : pack.exam;
+  return { ...pack, exam, coverage: (state.text || '').trim(), settings: { ...pack.settings, hidden: every ? [] : hidden } };
 }
 
 // Screen for a saved reviewer: #/cover/<id>

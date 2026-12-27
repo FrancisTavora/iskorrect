@@ -48,6 +48,12 @@ const fresh = buildQuestions(pack, { ...pack.settings, seed: pack.settings.seed 
 
 `js/ui/options.js`: `optionsPanel(state, { pack, bot, onChange })` and `applyOptions(pack, state)`. `js/prompt.js`: `buildPrompt(notes, { subject, settings, only, style, lang })`.
 
+## Solving (`js/solve/`)
+
+- `skillsFor(topics)` gives the methods the lessons teach: `[{ skill, topic, input }]`. A skill needs its name in a title, a sub-heading, or 4 times in one lesson.
+- `solveQuestions(found, rngFor, { hard })` makes problems with computed answers (`kind: 'solve'`), `coreQuestions(found)` the textbook basics (`kind: 'core'`). `formulasFor(found)`, `cardsFor(topics)` and `toolsFor(topics)` fill the formula sheet, the cards and the Tools tab.
+- To add a method: a function in `methods.js` that returns `{ frames }`, an `ask` and one `S(...)` line in `skills.js`, basics and formulas in `core.js`, and a tool in `js/tools/tracers.js` when no tool shows it yet (also in `TOOL_IDS` and `TOOL_HELP`).
+
 ## Tests
 
 `npm test` or `node --test` (Node 20+, nothing to install). After an intended change to the generator, refresh the sample fixtures with `node tests/update-fixtures.mjs` and check the diff.

@@ -322,6 +322,20 @@ select{font:inherit;color:var(--text);background:var(--card);border:1px solid va
 .stepnav{justify-content:space-between;margin:8px 0}
 .pred{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
 .tool-guess{width:90px!important;margin:0!important}
+.tool-guess.wide{width:150px!important}
+.tool-field textarea{margin:0;color:var(--text);font:15px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.tool-row>.tool-field:has(textarea){flex:1 1 100%}
+.tool-note{margin:8px 0;min-height:3em}
+.cells{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.cell{min-width:36px;padding:6px 6px 2px;border:1px solid var(--line);border-radius:8px;text-align:center;background:var(--card);font-variant-numeric:tabular-nums}
+.cell b{display:block}.cell small{color:var(--muted);font-size:.68rem}
+.cell.hot{background:var(--hl);border-color:currentColor}
+.cell.done{background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+.tfig .nd{fill:var(--card);stroke:currentColor;stroke-width:1.6}
+.tfig .nd.hot{fill:var(--hl)}.tfig .nd.done{fill:color-mix(in srgb,var(--ok) 25%,var(--card))}
+.tfig .nt{stroke:none;font-weight:700}
+.tfig line.off{opacity:.4}.tfig line.on{stroke:var(--ok);stroke-width:4}
+.demo{margin-top:8px}.demo>summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:var(--accent)}.demo .tool{color:var(--text)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;align-items:start}
 .svgw{overflow-x:auto;margin:6px 0}
 .tfig{color:var(--text);font:13px system-ui,sans-serif;display:block}
@@ -393,3 +407,10 @@ main.wide{max-width:none}
 .opt-row .seg button{min-height:40px;font-size:.9rem}
 .opt-topics summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .opt-note{margin:10px 0 0}.opt-note:empty{display:none}
+.qa dt{font-weight:600;margin-top:8px}.qa dd{margin:2px 0 0 0;color:var(--muted)}
+.tool-out .tt td{white-space:nowrap}
+.fsheet{margin:6px 0}.fsheet dt{color:var(--muted);font-size:.9rem;margin-top:10px}.fsheet dd{margin:2px 0 0}.fsheet dd span{display:block}
+.fcard .big.long{font-size:1.1rem;line-height:1.4}
+.ex-top{display:flex;align-items:flex-start;gap:8px}.ex-top .title{flex:1;min-width:0;overflow-wrap:anywhere}.ex-top .iconbtn{margin:-10px -10px -6px 0}
+.ex-found .item .row{margin-top:4px}
+.ex-fix{min-height:28px;margin-left:8px}
