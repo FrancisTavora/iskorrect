@@ -1,7 +1,7 @@
 // Results screen: score, per-topic breakdown, and "Review your mistakes" with "See it".
 import { answerText } from '../engine.js';
-import { seeIt, fmtTime, MODE_LABEL } from '../attempts.js';
-import { band, bar } from './practice.js';
+import { seeIt, fmtTime } from '../attempts.js';
+import { band, bar, shortText } from './practice.js';
 import { h } from './util.js';
 
 function show(q, r) {
@@ -30,24 +30,26 @@ export function renderResults(el, o) {
   const out = [];
 
   out.push(h('div', { class: 'card pq-score' },
-    h('div', { class: 'muted small' }, (MODE_LABEL[o.mode] || 'Practice') + ' · ' + (o.seconds ? fmtTime(o.seconds) : '')),
+    h('div', { class: 'muted small' }, o.title + (o.seconds ? ' · ' + fmtTime(o.seconds) : '')),
     h('div', { class: 'pq-big ' + band(r.percent) }, r.percent + '%'),
     h('div', {}, h('b', {}, r.correct + ' of ' + r.total), ' correct' + (r.answered < r.total ? ' · ' + (r.total - r.answered) + ' skipped' : '')),
     bar(r.percent)));
 
-  if (o.short?.length) out.push(h('p', { class: 'muted small' }, 'Your notes could not fill every section: ' + o.short.map((s) => s.type + ' ' + s.got + '/' + s.wanted).join(', ') + '.'));
+  if (o.short?.length) out.push(h('p', { class: 'muted small' }, shortText(o.short)));
+
+  // One clear next move, the rest smaller.
+  out.push(h('div', { class: 'pq-after' },
+    wrong.length && o.missed ? h('button', { type: 'button', class: 'btn primary big', onclick: o.onMissed }, 'Fix your mistakes (' + o.missed + ')') : h('button', { type: 'button', class: 'btn primary big', onclick: o.onQuick }, 'Another quick quiz'),
+    h('div', { class: 'row two' },
+      h('button', { type: 'button', class: 'btn', onclick: o.onRetake }, 'Same questions again'),
+      o.onNew ? h('button', { type: 'button', class: 'btn', onclick: o.onNew }, 'New questions') : h('a', { class: 'btn', href: o.home }, 'Done'))));
 
   const topics = [...r.byTopic].filter((t) => t.total).sort((a, b) => a.percent - b.percent);
   out.push(h('div', { class: 'card' }, h('h2', {}, 'By topic'),
     topics.map((t) => h('div', { class: 'pq-topic' },
       h('div', { class: 'pq-hist-row' }, h('span', {}, t.title), h('b', { class: 'pq-pct ' + band(t.percent) }, t.correct + '/' + t.total)),
       bar(t.percent))),
-    topics.length > 1 && topics[0].percent < 100 && h('p', { class: 'muted small' }, 'Weakest: ' + topics[0].title + '. Start there.')));
-
-  out.push(h('div', { class: 'row' },
-    h('button', { type: 'button', class: 'btn primary', onclick: o.onRetake }, 'Retake'),
-    h('button', { type: 'button', class: 'btn', onclick: o.onNew }, '🔀 New questions'),
-    h('button', { type: 'button', class: 'btn', onclick: o.onBack }, 'Back')));
+    ));
 
   if (wrong.length) {
     out.push(h('h2', { class: 'pq-hist-h' }, 'Review your mistakes (' + wrong.length + ')'));
@@ -58,8 +60,8 @@ export function renderResults(el, o) {
         const open = slot.childNodes.length > 0;
         slot.replaceChildren(...(open ? [] : [seeItView(model)]));
         e.currentTarget.setAttribute('aria-expanded', String(!open));
-        e.currentTarget.textContent = open ? '👁 See it' : 'Hide';
-      } }, '👁 See it');
+        e.currentTarget.textContent = open ? 'See it' : 'Hide';
+      } }, 'See it');
       return h('li', { class: 'card pq-miss' },
         h('div', { class: 'pq-topic-tag' }, pack.topics.find((t) => t.id === q.topic)?.title || ''),
         h('div', { class: 'pq-prompt' }, q.prompt),
@@ -69,7 +71,7 @@ export function renderResults(el, o) {
         btn, slot);
     })));
   } else {
-    out.push(h('div', { class: 'card empty' }, h('h2', {}, '🎉 No mistakes'), h('p', { class: 'muted' }, 'Try the Hard difficulty or a mock exam.')));
+    out.push(h('div', { class: 'card empty' }, h('h2', {}, 'No mistakes'), h('p', { class: 'muted' }, 'Try a mock exam, or make it harder in Customize.')));
   }
   el.replaceChildren(h('div', { class: 'pq' }, out));
   window.scrollTo(0, 0);

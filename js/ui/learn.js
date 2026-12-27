@@ -2,6 +2,8 @@
 import { h } from './util.js';
 import { stepper } from './steps.js';
 import { rich } from './rich.js';
+import { studyTopics } from '../mastery.js';
+import { startQuick } from './quizstart.js';
 
 export const id = 'learn';
 export const label = 'Learn';
@@ -22,12 +24,13 @@ function trap(t) {
 
 const list = (items) => h('ul', {}, items.map((x) => h('li', {}, x)));
 
-export function render(el, pack) {
+export function render(el, pack, ctx, open = '') {
+  const canQuiz = new Set((pack.settings?.hiddenTabs || []).includes('practice') ? [] : studyTopics(pack).map((t) => t.id));
   const focus = (pack.settings?.focus?.length ? pack.settings.focus : pack.focus || []).map((i) => pack.topics.find((t) => t.id === i)).filter(Boolean);
   const kids = [];
-  if (focus.length) {
-    kids.push(h('div', { class: 'card callout' }, h('h2', {}, '🎯 Focus on these first'),
-      h('ul', {}, focus.map((t) => h('li', {}, h('a', { href: '#t-' + t.id, onclick: (e) => { e.preventDefault(); const d = document.getElementById('t-' + t.id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } }, t.title), t.tldr ? ' — ' + t.tldr : '')))));
+  if (focus.length && !open) {
+    kids.push(h('div', { class: 'card callout' }, h('h2', {}, 'Focus on these first'),
+      h('ul', {}, focus.map((t) => h('li', {}, h('a', { href: '#t-' + t.id, onclick: (e) => { e.preventDefault(); const d = document.getElementById('t-' + t.id); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } }, t.title), t.tldr ? ': ' + t.tldr : '')))));
   }
   const hidden = new Set(pack.settings?.hidden || []);
   const shown = pack.topics.filter((t) => hasContent({ topics: [t] }));
@@ -44,14 +47,16 @@ export function render(el, pack) {
       if (t.edgeCases.length) d.append(h('h3', {}, 'Every edge case'), list(t.edgeCases));
       if (t.remember.length) d.append(h('h3', {}, 'Remember for the exam'), h('div', { class: 'callout inner' }, list(t.remember)));
       if (t.traps.length) d.append(h('h3', {}, 'True or false traps'), h('ul', { class: 'list' }, t.traps.map(trap)));
+      if (canQuiz.has(t.id)) d.append(h('button', { class: 'btn primary learn-quiz', type: 'button', onclick: () => startQuick(pack, t.id) }, 'Quiz me on this'));
     };
     d.addEventListener('toggle', () => { if (d.open) fill(); });
     d.querySelector('summary').addEventListener('click', fill);
-    if (focus.includes(t) || shown.length === 1) { fill(); d.open = true; }
+    if (t.id === open || (!open && (focus.includes(t) || shown.length === 1))) { fill(); d.open = true; }
     return d;
   };
   kids.push(...shown.filter((t) => !hidden.has(t.id)).map(card));
   const out = shown.filter((t) => hidden.has(t.id));
   if (out.length) kids.push(h('details', { class: 'not-covered' }, h('summary', { class: 'muted' }, 'Not covered (' + out.length + ')'), out.map(card)));
   el.replaceChildren(...kids);
+  if (open) document.getElementById('t-' + open)?.scrollIntoView({ block: 'start' });
 }
