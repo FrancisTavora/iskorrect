@@ -10,6 +10,7 @@ import { isReviewerFile, importReviewerFile } from './library.js';
 import { analyzeText, packFromDocs, addDocs } from '../docparse.js';
 import { ACCEPT, readStudyFile, analyzeEntry } from './readfile.js';
 import { coverPanel, applyCover } from './cover.js';
+import { optionsPanel, applyOptions, newOptions } from './options.js';
 
 // Thin integration point with the engine (Phase 1).
 export function makePackFromNotes(text, title) {
@@ -59,6 +60,7 @@ export function render(el, opts = {}) {
   function filesView() {
     const found = []; // [{ name, file, kind, read: { pages, pictures, unread } | text, doc }]
     const cover = { text: '', off: new Set() };
+    const quiz = newOptions();
     let job = null; // the reading in progress: { cancel, stop }
     let typed = null; // what the pasted notes turned into
 
@@ -80,6 +82,8 @@ export function render(el, opts = {}) {
     const examCard = h('details', { class: 'card fold' }, h('summary', {}, icon('target'), h('span', {}, h('b', {}, 'About your exam'), h('span', { class: 'muted small' }, 'Optional. Date and what’s covered'))),
       h('label', { class: 'pq-label', for: 'new-date' }, 'When is it?'), date,
       h('div', { class: 'pq-label' }, 'What does it cover?'), panel.el);
+    const quizCard = h('details', { class: 'card fold' }, h('summary', {}, icon('settings'), h('span', {}, h('b', {}, 'Question options'), h('span', { class: 'muted small' }, 'Optional. Types, amount, difficulty'))),
+      optionsPanel(quiz).el);
     const after = h('div', { hidden: true }); // shown once there is something to make a reviewer from
     const start = h('div', { class: 'new-other' },
       h('a', { class: 'card linkrow', href: '#/new/chatbot' }, icon('chat'), h('span', {}, h('b', {}, 'Use a free chatbot instead'), h('span', { class: 'muted small' }, 'Richer lessons. Copy a prompt, paste the reply back.')), icon('next', 18)),
@@ -215,7 +219,7 @@ export function render(el, opts = {}) {
           const { cropFigures } = await import('./pdfimport.js');
           f.doc.figureSrc = await cropFigures(f.file, f.doc.exam.figures, step);
         }
-        let pack = addTo ? addDocs(addTo, ds) : applyCover(packFromDocs(ds, { title: name.value.trim() }), cover);
+        let pack = addTo ? addDocs(addTo, ds) : applyOptions(applyCover(packFromDocs(ds, { title: name.value.trim() }), cover), quiz);
         if (!addTo && date.value) pack.exam = { ...(pack.exam || { format: [] }), date: date.value };
         await save(pack);
       } catch (x) { err.textContent = x.message || 'Could not make a reviewer from that.'; }
@@ -226,6 +230,7 @@ export function render(el, opts = {}) {
     after.append(...[
       !addTo && h('div', { class: 'card' }, h('label', { class: 'pq-label first', for: 'new-name' }, 'Name'), name),
       !addTo && examCard,
+      !addTo && quizCard,
       h('div', { class: 'sticky-go' }, make),
       !addTo && h('p', { class: 'ctr' }, reset)].filter(Boolean));
     const view = h('div', {},
@@ -243,18 +248,22 @@ export function render(el, opts = {}) {
 
   function botView() {
     const err = h('p', { class: 'error', role: 'alert' });
+    const quiz = newOptions();
+    const only = h('input', { type: 'text', id: 'bot-only', placeholder: 'Example: only trees and heaps' });
     const nta = h('textarea', { rows: 5, placeholder: 'Paste your notes. Or leave this empty and attach your file in the chatbot.', 'aria-label': 'Notes for the prompt' });
     const pta = h('textarea', { rows: 5, placeholder: 'Paste the whole reply here', 'aria-label': 'Chatbot reply' });
     return h('div', {},
       h('p', { class: 'muted' }, 'ChatGPT, Gemini, Claude or any other AI chat can write the lessons for you, on its free plan.'),
       h('section', { class: 'card' }, h('h2', {}, '1. Copy the prompt'), nta,
-        h('button', { class: 'btn primary', type: 'button', onclick: async () => toast((await copyText(buildPrompt(nta.value))) ? 'Prompt copied' : 'Could not copy. Select and copy it by hand.') }, 'Copy prompt')),
+        h('details', { class: 'fold bot-options' }, h('summary', {}, icon('settings'), h('span', {}, h('b', {}, 'Options'), h('span', { class: 'muted small' }, 'Language, topics, question types'))),
+          h('label', { class: 'pq-label', for: 'bot-only' }, 'Topics to cover'), only, optionsPanel(quiz, { bot: true }).el),
+        h('button', { class: 'btn primary', type: 'button', onclick: async () => toast((await copyText(buildPrompt(nta.value, { settings: quiz, only: only.value, style: quiz.style, lang: quiz.lang }))) ? 'Prompt copied' : 'Could not copy. Select and copy it by hand.') }, 'Copy prompt')),
       h('section', { class: 'card' }, h('h2', {}, '2. Paste it in the chatbot'), h('p', { class: 'muted' }, 'Attach your PDF there too if you have one. Then copy its whole reply.')),
       h('section', { class: 'card' }, h('h2', {}, '3. Paste the reply'), pta, err,
         h('button', { class: 'btn primary', type: 'button', onclick: () => {
           err.textContent = '';
           if (!pta.value.trim()) { err.textContent = 'Paste the chatbot’s reply first.'; return; }
-          try { save(normalizePack({ ...JSON.parse(extractJson(pta.value)), id: '' })); }
+          try { save(applyOptions(normalizePack({ ...JSON.parse(extractJson(pta.value)), id: '' }), quiz)); }
           catch (e) { err.textContent = e instanceof SyntaxError ? 'That reply is cut off or not in the right format. Tell the chatbot "send only the JSON in one code block", then paste again.' : e.message; }
         } }, 'Make my reviewer')));
   }

@@ -32,6 +32,8 @@ Several requests in one line work, split by commas, `;`, "and", "then", "plus", 
 | Only some types | only multiple choice, MCQ only, just tf and mc | other types 0 |
 | Turn a type off / on | no identification, no fill in the blanks, without ordering, add identification back | weight 0 / 1 |
 | All types | mix all types, all question types | all 1 |
+| What to ask about | only definitions, no lists, more trick questions, no facts, add facts back | `kinds` (see `ASK_ABOUT` in schema.js; a word that is in a topic title means the topic) |
+| Choices | 5 choices, 3 options | `choices` (3 to 5) |
 | Difficulty | harder, easier, hard mode, easy, normal difficulty, more challenging | `difficulty` (harder/easier move one step) |
 | Count | 50 questions, fifty items, give me 40, 40, more questions (+10), fewer questions (−10) | `count` (1 to 500) |
 | Type + count | give me 20 MC | `count` 20, only MC |

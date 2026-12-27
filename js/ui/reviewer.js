@@ -11,6 +11,8 @@ import * as exams from './exams.js';
 import * as tools from './tools.js';
 import { h } from './util.js';
 import { setTop, setTabs, iconButton } from './chrome.js';
+import { optionsPanel } from './options.js';
+import { normalizeSettings } from '../schema.js';
 import { packMenu } from './manage.js';
 import * as tweakbox from './tweakbox.js'; // Phase 5
 import { renderReviewerTools } from './ai-settings.js'; // Phase 7
@@ -56,11 +58,17 @@ export function render(el, id, tab, arg) {
 
 function customize(el, pack, ctx, base) {
   const tweak = h('div', {});
+  const opts = h('div', { class: 'card' });
   const ai = h('div', {}); // shows only when on-device AI is on
   el.replaceChildren(
     h('p', { class: 'muted' }, 'Changes apply to every quiz in this reviewer.'),
-    tweak, ai,
+    tweak, opts, ai,
     h('div', { class: 'row' }, h('a', { class: 'btn', href: base }, 'Done')));
   tweakbox.render(tweak, pack, ctx);
+  const state = normalizeSettings(pack.settings, new Set(pack.topics.map((t) => t.id)));
+  opts.append(h('h2', {}, 'Or choose'), optionsPanel(state, { pack, onChange: () => {
+    pack = tweakbox.saveSettings(ctx, pack, structuredClone(state)) || { ...pack, settings: structuredClone(state) };
+    tweakbox.render(tweak, pack, ctx);
+  } }).el);
   renderReviewerTools(ai, pack, ctx);
 }

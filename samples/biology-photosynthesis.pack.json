@@ -263,6 +263,14 @@
       "id": 1,
       "order": 1
     },
+    "kinds": {
+      "term": 1,
+      "fact": 1,
+      "list": 1,
+      "steps": 1,
+      "trap": 1
+    },
+    "choices": 0,
     "difficulty": "normal",
     "count": 30,
     "feedback": "instant",

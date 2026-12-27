@@ -88,6 +88,8 @@ Every question also has `id`, `topic` (topic id), `prompt`, `why` and `source`: 
 ```
 
 - `types`: weights from 0 to 10. 0 turns a type off for practice. 2 asks for twice as many.
+- `kinds`: weights for what is asked about: `term`, `fact`, `list`, `steps`, `trap`. 0 leaves it out, 3 asks more. Missing means 1.
+- `choices`: options in a multiple choice question, 3, 4 or 5. 0 follows the difficulty.
 - `difficulty`: `easy` (3 options, far-off distractors, hints on typed answers, short ordering lists), `normal`, or `hard` (closest-looking distractors, more of a fact blanked, full ordering lists).
 - `focus`: topic ids that show up twice as often. Empty means use `pack.focus`.
 - `hidden`: topic ids left out of quizzes.

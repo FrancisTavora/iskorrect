@@ -14,7 +14,9 @@ export const QUESTION_TYPES = {
 
 export const DEFAULT_SETTINGS = {
   types: { tf: 1, mc: 1, id: 1, order: 1 }, // weights, 0 = off. id includes fill-in-the-blank
+  kinds: { term: 1, fact: 1, list: 1, steps: 1, trap: 1 }, // what is asked about, 0 = leave out. See ASK_ABOUT
   difficulty: 'normal', // easy | normal | hard
+  choices: 0, // options in a multiple choice: 3, 4, 5, or 0 to follow the difficulty
   count: 30, // questions in a practice set
   feedback: 'instant', // instant | end
   focus: [], // topic ids drilled twice as often
@@ -22,6 +24,15 @@ export const DEFAULT_SETTINGS = {
   hiddenTabs: [],
   mockFormat: [], // [{ type, count }] overrides pack.exam.format for mocks; [] = use the pack's
   seed: 1, // bump to get new questions on purpose
+};
+
+// What questions can be about, whatever their type.
+export const ASK_ABOUT = {
+  term: 'Definitions',
+  fact: 'Facts and details',
+  list: 'Lists and tables',
+  steps: 'Steps in order',
+  trap: 'Tricky statements',
 };
 
 export const DIFFICULTIES = ['easy', 'normal', 'hard'];
@@ -284,10 +295,18 @@ export function normalizeSettings(raw, topicIds) {
     const w = Number((s.types || {})[k]);
     types[k] = Number.isFinite(w) && w >= 0 ? Math.min(w, 10) : DEFAULT_SETTINGS.types[k];
   }
+  const kinds = {};
+  for (const k of Object.keys(ASK_ABOUT)) {
+    const w = Number((s.kinds || {})[k] ?? 1);
+    kinds[k] = Number.isFinite(w) && w >= 0 ? Math.min(w, 10) : 1;
+  }
+  if (!Object.values(kinds).some((w) => w > 0)) for (const k of Object.keys(kinds)) kinds[k] = 1;
   const ids = (v) => [...new Set(arr(v).map(str).filter((x) => x && (!topicIds || topicIds.has(x))))];
   const seed = Number(s.seed);
   return {
     types,
+    kinds,
+    choices: [3, 4, 5].includes(Number(s.choices)) ? Number(s.choices) : 0,
     difficulty: DIFFICULTIES.includes(s.difficulty) ? s.difficulty : DEFAULT_SETTINGS.difficulty,
     count: Math.max(1, Math.min(500, parseInt(s.count, 10) || DEFAULT_SETTINGS.count)),
     feedback: FEEDBACK.includes(s.feedback) ? s.feedback : DEFAULT_SETTINGS.feedback,

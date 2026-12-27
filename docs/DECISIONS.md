@@ -130,3 +130,12 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 - "I don't know" counts as wrong. Questions never reached count for nothing. A typed answer that means the same can be counted right by the student.
 - Look: yellow pad paper and ballpen blue. Gabarito (OFL, 33 KB, `fonts/`) for headings, system font for text, icons drawn in `js/ui/icons.js`. Colors are variables at the top of `css/app.css`.
 - `sw.js` now fetches with `cache: 'reload'` when installing, so an update can't mix old files from the browser's own cache with new ones.
+
+## v1.6: better questions, more to steer (2026-12-26)
+
+- Checked by reading questions made from 18 real course files (slides, handouts, labs, past exams) against the source. The files stay out of this public repo; tests use made-up notes.
+- Fewer, correct questions beat more. A thin deck gives a short quiz. Nothing is asked when the notes cannot tell a wrong choice from a right one.
+- Two facts that differ by one opposite word ("at most its parent", "at least its parent") are each right only under their own heading, so neither is asked.
+- True or false statements are made false with an opposite (first/last, positive/negative) before a swapped idea, and a set keeps true and false about even.
+- New settings `kinds` and `choices` have defaults that change nothing for saved reviewers.
+- Known limits: slides with two columns side by side can still mix their text, formulas in pictures are not asked, and a mistake in the notes is repeated in the question.

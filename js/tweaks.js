@@ -8,7 +8,7 @@
 // `settings` defaults to pack.settings. The result's settings are already
 // cleaned by normalizeSettings(), ready to save as pack.settings.
 // See docs/TWEAKS.md for every phrase it understands.
-import { DEFAULT_SETTINGS, QUESTION_TYPES, normalizeSettings } from './schema.js';
+import { DEFAULT_SETTINGS, QUESTION_TYPES, ASK_ABOUT, normalizeSettings } from './schema.js';
 
 export const TYPE_NAMES = { tf: 'true or false', mc: 'multiple choice', id: 'identification', order: 'ordering' };
 export const TYPE_SHORT = { tf: 'TF', mc: 'MC', id: 'ID', order: 'ordering' };
@@ -19,6 +19,8 @@ export const EXAMPLES = [
   'more true or false',
   'no identification',
   'focus on chapter 2',
+  'only definitions',
+  '5 choices',
   'skip chapter 3',
   'show answers at the end',
   'mock exam 20 TF 10 MC',
@@ -42,6 +44,7 @@ flashcards flashcard cards learn lessons lesson practice steps written essays es
 focus concentrate prioritize emphasize drill chapter chapters topic topics module section unit part lecture
 skip hide remove without exclude include unhide unskip show answers answer feedback instant immediately right away end
 mock exam format only just more less fewer reset default defaults everything new different shuffle reshuffle randomize
+definition definitions vocabulary facts details tables lists tricky trick traps
 blanks blank fill please give make want back mostly mainly extra enable disable results after each every through
 first second third last longer shorter clear stop unfocus restore bring add none turn
 and the then also plus with of on in to at for me it my`.split(/\s+/));
@@ -125,6 +128,26 @@ function typeTokens(s) {
     .replace(new RegExp('\\b(?:fill in the blanks?|fill in blanks?|fill the blanks?|fill ins?|fill in|blanks?|identifications?|identify|ident|ids?)' + Q + '\\b', 'g'), '@id')
     .replace(new RegExp('\\b(?:ordering|sequencing|sequences?|arrangement|arranging|arrange|order)' + Q + '\\b', 'g'), '@order');
 }
+
+// What to ask about becomes #term, #fact, #list, #steps, #trap. A word that is
+// in a topic's title ("hash tables", "linked lists") means the topic instead.
+const KIND_WORDS = [
+  ['term', 'definitions?|defs?|vocab(?:ulary)?|terms?(?: and definitions?)?|terminolog(?:y|ies)'],
+  ['fact', 'facts?(?: and details?)?|details?'],
+  ['list', 'enumerations?|lists?(?: and tables?)?|tables?'],
+  ['steps', 'procedures?|step(?:s)? questions?|steps in order'],
+  ['trap', '(?:tricky|trick|trap) (?:questions?|statements?|ones|items?)|traps?'],
+];
+function kindTokens(s, pack) {
+  const titles = (pack.topics || []).map((t) => ' ' + clean(t.title) + ' ').join(' ');
+  for (const [k, re] of KIND_WORDS) {
+    s = s.replace(new RegExp('\\b(?:' + re + ')\\b(?: questions?| items?)?', 'g'), (m) => (m.split(' ').some((w) => w.length > 3 && w !== 'questions' && titles.includes(' ' + w.replace(/s$/, ''))) ? m : '#' + k));
+  }
+  return s;
+}
+const KINDS_RE = '((?:#\\w+\\s?)+)';
+const kindsIn = (s) => [...new Set((s.match(/#(\w+)/g) || []).map((x) => x.slice(1)))].filter((k) => k in ASK_ABOUT);
+const kindList = (ks) => ks.map((k) => ASK_ABOUT[k].toLowerCase()).join(' and ');
 
 // ---------- topics ----------
 
@@ -268,6 +291,34 @@ const RULES = [
   [/\b(?:(?:new|different|fresh|other|another)(?: set of| batch of)? (?:questions?|set|items|batch|ones|quiz|seed)|re ?shuffle(?: (?:it|them|the questions|questions))?|shuffle(?: (?:it|them|the questions|questions))?|randomi[sz]e|regenerate|new seed)\b/, (m, st) => {
     st.s.seed = ((st.s.seed >>> 0) + 1) >>> 0;
     st.add('New questions');
+  }],
+  // Choices in a multiple choice question
+  [/\b([2-9]) (?:choices|options)(?: each| per (?:question|item|@mc))?\b|\b(?:choices|options)(?: to| =)? ([2-9])\b/, (m, st) => {
+    const n = Math.max(3, Math.min(5, Number(m[1] || m[2])));
+    if (n !== Number(m[1] || m[2])) st.note('Multiple choice can have 3 to 5 choices.');
+    st.s.choices = n;
+    st.setLabel('choices', n + ' choices each');
+  }],
+  // What to ask about
+  [new RegExp('\\b(?:only|just|purely)(?: (?:give me|ask|do|use))?(?: about)? ' + KINDS_RE + '|' + KINDS_RE + '(?:only|lang)\\b'), (m, st) => {
+    if (!st.onlyKinds) { for (const k of Object.keys(st.s.kinds)) st.s.kinds[k] = 0; st.onlyKinds = true; }
+    for (const k of kindsIn(m[0])) st.s.kinds[k] = 1;
+    st.setLabel('kinds', 'Only ' + kindList(Object.keys(st.s.kinds).filter((k) => st.s.kinds[k] > 0)));
+    st.mode = 'only';
+  }],
+  [new RegExp('\\b' + OFF_V + '(?: the| any| more)? ' + KINDS_RE), (m, st) => {
+    const ks = kindsIn(m[0]);
+    if (Object.keys(st.s.kinds).every((k) => ks.includes(k) || !(st.s.kinds[k] > 0))) { st.note("Can't leave out everything."); return; }
+    for (const k of ks) st.s.kinds[k] = 0;
+    st.add('No ' + kindList(ks));
+    st.mode = 'off';
+  }],
+  [new RegExp('\\b(?:more|extra|lots of|mostly|mainly|focus on|add|include|bring back|with)(?: of)?(?: the)? ' + KINDS_RE), (m, st) => {
+    const ks = kindsIn(m[0]);
+    const back = /^(?:add|include|bring back|with)/.test(m[0]);
+    for (const k of ks) st.s.kinds[k] = back ? Math.max(1, st.s.kinds[k]) : 3;
+    st.add((back ? 'With ' : 'More ') + kindList(ks));
+    st.mode = back ? 'on' : 'more';
   }],
   // Mock exam format
   [/\b(?:(?:reset|default|normal|clear)(?: the)? mock(?: exam| test)?(?: format)?|mock(?: exam| test)? (?:like|same as|following|matching|that matches|from) (?:the )?(?:real|actual|notes?|pack|reviewer)(?: one| exam| format)?)\b/, (m, st) => {
@@ -487,7 +538,7 @@ function parseClause(clause, st, depth = 0) {
     st.mode = modeBefore;
     return parseClause(CARRY[modeBefore] + ' chapter ' + clause, st, 1);
   }
-  let c = typeTokens(chapterTokens(clause, st.pack)).trim();
+  let c = kindTokens(typeTokens(chapterTokens(clause, st.pack)), st.pack).trim();
   let hit = false;
   let verbOnly = false;
   if (depth === 0 && modeBefore !== 'mock') st.mode = null;
@@ -511,7 +562,7 @@ function parseClause(clause, st, depth = 0) {
       else hit = true;
     }
   }
-  const left = c.split(/\s+/).filter((w) => w && !FILLER.has(w) && w !== 'mock' && !/^@/.test(w));
+  const left = c.split(/\s+/).filter((w) => w && !FILLER.has(w) && w !== 'mock' && !/^[@#]/.test(w));
   const leftover = c.trim() && left.length ? left.join(' ').replace(/§!?\d+/g, (t) => t) : '';
   if (!hit && depth === 0 && modeBefore && CARRY[modeBefore]) {
     st.mode = modeBefore;
@@ -574,6 +625,15 @@ export function describeSettings(settings, pack) {
   const allSame = on.length === 4 && new Set(on.map((k) => s.types[k])).size === 1;
   if (on.length === 1) out.push('Only ' + TYPE_SHORT[on[0]]);
   else if (!allSame) out.push(on.map((k) => TYPE_SHORT[k] + (s.types[k] > 1 ? '+' : s.types[k] < 1 ? '−' : '')).join(' · '));
+  const ask = Object.keys(ASK_ABOUT);
+  const about = ask.filter((k) => s.kinds[k] > 0);
+  if (about.length === 1) out.push('Only ' + ASK_ABOUT[about[0]].toLowerCase());
+  else {
+    if (about.length < ask.length) out.push('No ' + ask.filter((k) => !(s.kinds[k] > 0)).map((k) => ASK_ABOUT[k].toLowerCase()).join(', '));
+    const more = about.filter((k) => s.kinds[k] > 1);
+    if (more.length) out.push('More ' + more.map((k) => ASK_ABOUT[k].toLowerCase()).join(', '));
+  }
+  if (s.choices) out.push(s.choices + ' choices');
   const t = new Map(((pack && pack.topics) || []).map((x) => [x.id, x.title]));
   if (s.focus.length) out.push('Focus: ' + s.focus.map((id) => t.get(id) || id).join(', '));
   if (s.hidden.length) out.push('Skipping: ' + (s.hidden.length > 3 ? s.hidden.length + ' topics' : s.hidden.map((id) => t.get(id) || id).join(', ')));

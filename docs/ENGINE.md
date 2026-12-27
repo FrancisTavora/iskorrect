@@ -36,6 +36,18 @@ const result = score(mock.questions, answers, pack); // Results
 const fresh = buildQuestions(pack, { ...pack.settings, seed: pack.settings.seed + 1 }); // New questions
 ```
 
+## Question quality
+
+`js/quality.js` decides what is worth asking, for every path that has no AI.
+
+- Text from a file (topics with `pages`) must pass `strictFact` / `strictTerm`; typed notes pass the gentler `soundFact` / `soundTerm`. This runs when questions are made, so reviewers saved earlier improve too.
+- `conceptsOf` finds the ideas of a reviewer (terms, topic names, phrases several notes share). Blanks and wrong choices come only from these.
+- A wrong choice is dropped when the notes say nearly the same thing of it (`alsoTrue`), when it is the wider kind of the answer, or when its running time is unknown or equal.
+- `listsOf` and `tablesOf` read lists and tables from `topic.body`; nothing new is stored in the pack.
+- `tier` on a question: 0 strong, 1 normal, 2 plain. Stronger ones are picked first. One note gives at most two questions per set, so a set can be shorter than `count`.
+
+`js/ui/options.js`: `optionsPanel(state, { pack, bot, onChange })` and `applyOptions(pack, state)`. `js/prompt.js`: `buildPrompt(notes, { subject, settings, only, style, lang })`.
+
 ## Tests
 
 `npm test` or `node --test` (Node 20+, nothing to install). After an intended change to the generator, refresh the sample fixtures with `node tests/update-fixtures.mjs` and check the diff.

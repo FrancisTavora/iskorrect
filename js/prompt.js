@@ -1,5 +1,7 @@
 // Builds the "Copy prompt" text for tier 2: paste into any free chatbot,
 // then paste its JSON reply back into iskorrect.
+import { normalizeSettings, ASK_ABOUT } from './schema.js';
+
 const EXAMPLE = {
   format: 'iskorrect/1',
   title: 'Photosynthesis quiz',
@@ -28,18 +30,54 @@ const EXAMPLE = {
   essays: [{ prompt: 'Explain how light becomes chemical energy.', model: 'Model answer...', checklist: ['Names chlorophyll', 'Mentions ATP'], topic: 'light-reactions' }],
 };
 
-export function buildPrompt(notes = '', { subject = '' } = {}) {
-  return `You are helping me build an exam reviewer for studying. Turn MY NOTES (at the end) into one JSON object in the "iskorrect/1" format.
+const TYPE_ASK = { tf: 'tf (true or false)', mc: 'mc (multiple choice)', id: 'id (identification or fill in the blank)' };
+const LEVEL = {
+  easy: 'Easy: ask directly what a term means or what a fact says, in the words of the notes.',
+  normal: 'Medium: mix direct recall with questions that make me apply the idea to a small new case.',
+  hard: 'Hard, like a strict professor: apply ideas to new cases, compare similar ideas, trace steps or code with real values, and test the exceptions.',
+};
+const STYLE = {
+  simple: 'Explain like I am 12: short sentences, everyday words, one comparison from daily life per topic. Then give the exact wording a professor expects.',
+  normal: '',
+  full: 'Explain in depth: why it works, a full worked example with real values, and how it connects to the other topics.',
+};
 
-How to write it (my reviewer method):
-- Start every topic with a TL;DR anyone can understand, then a fuller explanation (body).
-- Add key terms, facts, step-by-step walkthroughs (steps), "edgeCases" (every exception), "remember" (must-know for the exam) and true/false "traps" (statements that sound right but are wrong, with a short "why").
-- Write questions of these types only: tf (answer true/false), mc (options array, answer = index of the correct option, starting at 0), id (identification or fill-in-the-blank, answer = array of accepted answers), order is not used.
-- Give every question a short, simple "why". Spread questions across all topics. Use only facts from my notes; if my notes are thin, write fewer questions instead of inventing facts.
-- If my notes mention an exam format (for example "20 TF 15 MC"), put it in exam.format. Put the topics my notes call important in "focus" (topic ids).
-- Give each topic a short lowercase id and use that id in "topic" fields.
-${subject ? `- Subject: ${subject}\n` : ''}
-Reply with ONLY the JSON in one code block. No extra words. Use this shape (example):
+// opts: subject; settings (count, difficulty, types, kinds, choices, as in
+// DEFAULT_SETTINGS); only (topics to cover, in the student's words);
+// style (simple | normal | full); lang (en | taglish).
+export function buildPrompt(notes = '', { subject = '', settings = {}, only = '', style = 'normal', lang = 'en' } = {}) {
+  const s = normalizeSettings(settings);
+  const types = Object.keys(TYPE_ASK).filter((t) => s.types[t] > 0);
+  const use = types.length ? types : Object.keys(TYPE_ASK);
+  const extra = use.filter((t) => s.types[t] > 1);
+  const kinds = Object.keys(ASK_ABOUT);
+  const off = kinds.filter((k) => !(s.kinds[k] > 0));
+  const more = kinds.filter((k) => s.kinds[k] > 1);
+  const names = (ks) => ks.map((k) => ASK_ABOUT[k].toLowerCase()).join(', ');
+  return `You are helping me build an exam reviewer. Turn MY NOTES (at the end, or in the files I attached) into one JSON object in the "iskorrect/1" format.
+
+Lessons ("topics"):
+- One topic per real concept in the notes, in the order the notes teach them. Skip title slides, course codes, objectives, references and "practice at home" pages.
+- "tldr": one sentence anyone understands. "body": the full explanation in plain words, with the formulas, code or tables that matter.
+- "terms": key terms with a definition that would fit only that term. "facts": complete sentences that make sense alone, with no "this", "it" or "the figure above".
+- "steps": every procedure or algorithm, one action per step. "edgeCases": the exceptions. "remember": what is most likely on the exam. "traps": statements that sound right but are wrong, with a short "why".
+${STYLE[style] ? '- ' + STYLE[style] + '\n' : ''}${lang === 'taglish' ? '- Write tldr, body and every "why" in natural Taglish, the way a Filipino classmate would explain it. Keep terms, definitions, questions and options in English, because the exam is in English.\n' : ''}
+Questions ("questions"):
+- Write about ${s.count}, spread over all topics. Types: ${use.map((t) => TYPE_ASK[t]).join(', ')}.${extra.length ? ' Most of them ' + extra.join(' and ') + '.' : ''} Do not use any other type.
+- ${LEVEL[s.difficulty]}
+- Test the subject, never the document: nothing about page numbers, who wrote it, or what an example happened to be named.
+- mc: ${s.choices || 4} options, one clearly right, "answer" = its index from 0. Wrong options must be real mistakes students make, of the same kind and about the same length as the right one. No "all of the above" and no joke options. Put the right one in a different place each time.
+- tf: about half true, half false. A false one is wrong in one meaningful detail, not a trick of wording.
+- id: only one answer can be right. "answer" lists every accepted spelling, short name and symbol.
+- "why": say why the answer is right and, for mc, why the most tempting wrong option is wrong.
+${more.length ? '- Ask more about: ' + names(more) + '.\n' : ''}${off.length ? '- Do not ask about: ' + names(off) + '.\n' : ''}
+Rules:
+- Use only what is in my notes. If they are thin, write fewer questions instead of inventing facts. If the notes have a mistake, use the correct version and say so in "why".
+- Before you reply, solve every question yourself and fix any whose answer does not match.
+- Give each topic a short lowercase id and use it in every "topic" field.
+- If my notes mention an exam format (for example "20 TF 15 MC"), put it in exam.format. Put the topics they call important in "focus" (topic ids).
+${subject ? '- Subject: ' + subject + '\n' : ''}${only.trim() ? '- Cover only this: ' + only.trim() + '\n' : ''}
+Reply with ONLY the JSON in one code block, nothing before or after it. Use this shape (the content is only an example):
 
 ${JSON.stringify(EXAMPLE, null, 1)}
 

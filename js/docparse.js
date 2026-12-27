@@ -13,16 +13,17 @@ import { notesToPack, parseDefinition, sentences } from './generator.js';
 import { parseExam, textToPages, splitOptions } from './examparse.js';
 import { examFromParsed, addExams, packFromExams } from './exampack.js';
 import { normalizePack, slug, uid } from './schema.js';
+import { strictFact, strictTerm, isCommand, isObjective, mendLetters, NOT_LESSON, DANGLING } from './quality.js';
 
 // Topics per file; smaller ones are folded into their neighbour. Books get more.
 const maxTopics = (pages) => Math.max(60, Math.min(150, Math.round(pages / 8)));
 const MAX_FACTS = 25; // per topic
 const BULLET = /^(?:[-*•▪◦●○■➢➤✓✔»§]|o(?=\s+[A-Z])|\+(?=\s))\s*/;
+// what the picture reader makes of a round bullet
+const OCR_BULLET = /^(?:eo|e|o|°|©|¢|®|@|\*|«|»)\s+(?=[\p{L}“"(])/u;
 const LONE_BULLET = /^[-*•▪◦●○■➢➤✓✔»§+]+$/;
 const SKIP_TITLE = /^(?:(?:learning |lesson |lecture )?(?:objectives?|outcomes?|outline|agenda)|contents?|table of contents|references?|bibliography|sources?|credits|thank you.*|any questions.*|questions|q ?(?:&|and) ?a|the end|end(?: of .{1,30})?|announcements?|acknowledge?ments?)\s*[!?.:]*$/i;
 const PROBLEM_HEAD = /\b(?:exercises?|practice (?:problems?|exercises?|questions?|test|set)|problem sets?|problems|review questions|quiz|quizzes|seat ?work|drills?|sample (?:exam|problems?|questions?)|self[- ]?(?:check|test)|assessment|test yourself|true or false|multiple choice|identification)\b/i;
-const VERB = /\b(?:is|are|was|were|has|have|had|can|cannot|must|should|will|does|do|did|may|uses?|used|contains?|consists?|requires?|means|refers|denotes?|represents?|allows?|provides?|returns?|takes?|makes?|gives?|runs?|sorts?|stores?|occurs?|becomes?|depends?|determines?|produces?|creates?|causes?|includes?|follows?|finds?|merges?|divides?|works?|needs?|keeps?|moves?|performs?|switch(?:es)?|accepts?|computes?|helps?|leads?|led|began|became|wrote|founded|established|won|invented|discovered|found|made|built|converts?|absorbs?|releases?|contributes?)\b/i;
-const CONTEXT_ONLY = /\b(?:as (?:shown|illustrated|seen)|(?:shown|illustrated|figure|diagram|table|example|picture|image)s? (?:below|above|on the)|see (?:the )?(?:figure|table|page|slide)|previously|(?:this|next|previous|last) (?:lesson|slide|chapter|section|handout|lecture|module)|we (?:will|have|discussed|saw|now)|let(?:'|’)?s|let us|recall|click|https?:|www\.|you do not need|prepared by|all rights reserved)\b/i;
 const NOT_A_TERM = /^(?:examples?|e\.?g\.?|i\.?e\.?|notes?|n\.?b|inputs?|outputs?|steps?|figures?|tables?|tips?|iterations?|given|find|problems?|solutions?|answers?|where|hints?|has|have|can|recall|remember|important|warning|question|exercise|case|part|chapter|section|lesson|module|page|slide|total|result|using|perform|show|sample|simple description|description|definition|time|date|room|email|instructor|professor|prepared by|source|reference|link|url|website|http|https|if|else|then|for|while|return|therefore|thus|hence|also|address|there|here|what|how|why|when|which|who|one|some|many|most|both|each|all|another|other|others|this|that|these|those|it|they|he|she|we|you|i|the following|following|goal|objective|idea|reminder)\b[\s#\d.]*$/i;
 
 const words = (s) => String(s).split(/\s+/).filter(Boolean);
@@ -40,6 +41,8 @@ export function niceName(file) {
 export function analyzeDoc(pagesIn, { name = '', kind = 'auto' } = {}) {
   // work on copies: the caller keeps the pages, to read them again another way
   const pages = pagesIn.map((p) => ({ ...p, lines: p.lines.map((l) => ({ ...l })) }));
+  for (const p of pages) if (p.ocr) for (const l of p.lines) { l.ocr = true; l.text = l.text.replace(OCR_BULLET, '• '); }
+  mendLetters(pages.flatMap((p) => p.lines));
   const slides = isSlides(pages);
   const title = niceName(name);
   const unpaged = !!pages[0]?.unpaged; // Word files have no real page numbers
@@ -63,7 +66,9 @@ export function analyzeDoc(pagesIn, { name = '', kind = 'auto' } = {}) {
   }
   sections = foldSmall(sections, maxTopics(pages.length));
   const seenTerms = new Set();
-  out.topics = sections.map((s) => toTopic(s, seenTerms, { name, slides, title, unpaged })).filter(Boolean);
+  const samples = new Set(pages.flatMap((p) => p.lines.flatMap((l) => [...l.text.matchAll(/\b(?:class|new|extends|interface|implements)\s+([A-Z]\w{2,})(?=\s*(?:[({<]|extends|implements|$))/g)].map((m) => m[1]))));
+  for (const x of ['String', 'Object', 'Scanner', 'ArrayList', 'HashMap', 'Exception', 'Class']) samples.delete(x);
+  out.topics = sections.map((s) => toTopic(s, seenTerms, { name, slides, title, unpaged, samples })).filter(Boolean);
   if (!out.topics.length && out.exam) out.kind = 'exam';
   return out;
 }
@@ -143,6 +148,8 @@ function pullProblems(sections, title) {
 
 // ---------------------------------------------------------------- running headers
 
+// "Institute of ...", "1st Semester, SY ...": who made the page, not the lesson.
+const FURNITURE = /^.{0,12}\b(?:institute|college|department|school|faculty) of (?:[\p{L}]+,? ?){1,6}(?:,.*)?$|\b(?:semester|trimester|sem)\b.*\b(?:s\.?y\.?|a\.?y\.?|\d{4})|\bprepared by\b|^-{8,}$/iu;
 const PAGE_NO = /^(?:page|slide|p\.?)?\s*\|?\s*\d{1,4}\s*(?:(?:of|\/|\|)\s*\d{1,4})?$/i;
 
 function cleanPages(pages, { slides }) {
@@ -161,6 +168,7 @@ function cleanPages(pages, { slides }) {
       const z = zone(p, l);
       if (z && (count.get(z + key(t)) || 0) >= limit[z]) return false;
       if (z && PAGE_NO.test(t)) return false;
+      if ((z || p === pages[0]) && FURNITURE.test(t)) return false;
       if (LONE_BULLET.test(t)) return false;
       if (/^(?:https?:\/\/|www\.)\S+(?:\s+(?:https?:\/\/|www\.)\S+)*$/i.test(t)) return false;
       if (/^\S+@\S+\.\S+(?:\s+\S+@\S+)*$/.test(t) || (/\S*\/\S*\d{5,}/.test(t) && words(t).length < 4)) return false;
@@ -182,6 +190,8 @@ function slideSections(pagesIn) {
   const best = Object.entries(tops).sort((a, b) => b[1] - a[1])[0];
   const titleTop = best && best[1] >= Math.max(3, pages.length * 0.15) ? +best[0] * 8 : null;
 
+  const size = { text: usual(pages, false), ocr: usual(pages, true), pictures: pages.filter((p) => p.ocr).length > pages.length / 2 };
+
   const out = [];
   let cur = null;
   const open = (title, n, level) => {
@@ -194,7 +204,7 @@ function slideSections(pagesIn) {
   };
   for (const p of pages) {
     if (!p.lines.length) { if (cur) cur.to = p.n; continue; }
-    const { title, rest, alone } = slideTitle(p, titleTop);
+    const { title, rest, alone } = slideTitle(p, titleTop, size);
     // An "Outline" slide is over after itself; the lesson goes on where it was.
     if (!title && cur && SKIP_TITLE.test(cur.title) && !cur.alone) { const back = out.filter((s) => !SKIP_TITLE.test(s.title)).pop(); if (back) open(back.title + ' ', p.n, back.level); }
     if (title) { open(title, p.n, alone ? 1 : 2); if (alone) cur.alone = true; }
@@ -213,17 +223,27 @@ function slideSections(pagesIn) {
   return out.filter((s) => !SKIP_TITLE.test(s.title));
 }
 
-function titleLike(t) {
-  return t.length <= 80 && words(t).length <= 11 && !/^(?!A )\S\s/.test(t) && /^[\p{Lu}\d]/u.test(t) && /\p{L}{3}/u.test(words(t)[0] + (words(t)[1] || '')) && wordy(t) > 0.7 && letters(t) >= 3 && !/ {3}/.test(t) && !/[;{}=<>]|[.,:]$|\(\)?$/.test(t) && !BULLET.test(t);
+// The size most of the text is in, on read pages or on picture pages.
+function usual(pages, ocr) {
+  const by = {};
+  for (const p of pages) if (!!p.ocr === ocr) for (const l of p.lines) by[Math.round(l.size)] = (by[Math.round(l.size)] || 0) + l.text.length;
+  return +(Object.entries(by).sort((a, b) => b[1] - a[1])[0] || [0])[0];
 }
 
-function slideTitle(p, titleTop) {
+function titleLike(t) {
+  return !isObjective(t) && !DANGLING.test(t) && !/^consider\b/i.test(t) && !/:\s*[\d\s]*$/.test(t) && t.length <= 80 && words(t).length <= 11 && !/^(?!A )\S\s/.test(t) && /^[\p{Lu}\d]/u.test(t) && /\p{L}{3}/u.test(words(t)[0] + (words(t)[1] || '')) && wordy(t) > 0.7 && letters(t) >= 3 && !/ {3}/.test(t) && !/[;{}=<>]|[.,:]$|\(\)?$/.test(t) && !BULLET.test(t);
+}
+
+function slideTitle(p, titleTop, size) {
   const ls = p.lines;
   // PowerPoint files say which line is the title; no need to guess.
   if (ls[0].role === 'title') return { title: ls[0].text, rest: ls.slice(1), alone: ls.length === 1 };
   const joined = ls.map((l) => l.text).join(' ');
   // A slide with nothing but a few words is a divider: "Insertion sort".
   if (ls.length <= 3 && ls.every((l) => Math.abs(l.size - ls[0].size) <= ls[0].size * 0.15) && words(joined).length <= 7 && titleLike(joined) && !/\(.*[,)]|_\{|\^\{/.test(joined)) return { title: joined, rest: [], alone: true };
+  // "chaining": a divider in small letters, told apart from a label by its size
+  if (ls.length <= 2 && words(joined).length <= 5 && /^[\p{L}\s()-]{4,}$/u.test(joined) && titleLike(cap(joined)) && !/[()]$/.test(joined) && !isCommand(joined + ' x')
+    && (p.ocr && !size.pictures ? true : ls[0].size >= 1.15 * (p.ocr ? size.ocr : size.text)) && ls.every((l) => l.top > p.height * 0.3 && l.top < p.height * 0.65)) return { title: cap(joined), rest: [], alone: true };
   const l0 = ls[0];
   if (ls.length < 2 || !titleLike(l0.text)) return { title: '', rest: ls };
   const others = ls.slice(1);
@@ -264,6 +284,7 @@ function docSections(pagesIn) {
     if (t.length > 90 || words(t).length > 13 || letters(t) < 3 || / {3}/.test(t) || BULLET.test(t) || /[.,;?!]$/.test(t) || /[{}=]/.test(t)) return 0;
     if (!/^[\p{Lu}\d]/u.test(t) || wordy(t) < 0.6) return 0;
     if (/^(?:figure|fig\.|table|note|example|answer|solution)\b/i.test(t)) return 0;
+    if (l.ocr) return ocrHead(l, prev, next);
     const big = l.size / bodySize;
     if (/^(?:chapter|unit|lesson|module|part|topic)\s+(?:\d+|[IVX]+)\b/i.test(t) && t.length < 80 && big >= 0.98 && (big > 1.05 || l.font !== bodyFont || !prev || !next)) return 1;
     if (big >= 1.4) return 1;
@@ -272,6 +293,15 @@ function docSections(pagesIn) {
     // same size but set in another font (bold), alone on its line, with body text after it
     const gapBefore = !prev || prev.page !== l.page || l.top - prev.top > l.size * 1.5;
     return gapBefore && l.x2 - l.x < 380 && (next.font !== l.font || BULLET.test(next.text)) ? 2 : 0;
+  };
+
+  // The picture reader cannot tell sizes or bold apart well, so a heading there
+  // is a short line in title case with room above it and text below it.
+  const ocrGap = median(all.flatMap((l, i) => (l.ocr && i && all[i - 1].page === l.page && l.top > all[i - 1].top ? [l.top - all[i - 1].top] : [])));
+  const ocrHead = (l, prev, next) => {
+    const w = words(l.text).filter((x) => x.length > 3);
+    return next && w.length && words(l.text).length <= 7 && w.every((x) => /^[(“"]?\p{Lu}/u.test(x)) && /^[\p{L}\s\d,:/&()-]+$/u.test(l.text) && !/^\d/.test(l.text)
+      && (!prev || prev.page !== l.page || l.top - prev.top > ocrGap * 1.3) && next.page === l.page && next.x < l.x + 60 && next.x2 > l.x2 && l.x < 130 ? 2 : 0;
   };
 
   const out = [];
@@ -343,7 +373,8 @@ function foldSmall(sections, max) {
 const CODE = /[;{}]\s*$|^\s*(?:\/\/|#include|def |class |public |private |void |int |for\s*\(|while\s*\(|if\s*\(|else\b\s*\{?$|return\b.{0,40}$|(?:for|if|while|let)\s+[\w[\]]+\s*(?:=|<|>).*)|\]+\s*=\s*\w|\w\s*=\s*\w+\[|\s\/\/|^[A-Za-z_]\w*\([^)]*\)\s*[:{;]?$/;
 
 // Lines into blocks: paragraphs (wrapped lines rejoined), bullets, table rows, code.
-function toBlocks(lines, vocab) {
+function toBlocks(linesIn, vocab) {
+  const lines = markLists(linesIn);
   const out = [];
   let prev = null;
   for (const l of lines) {
@@ -356,17 +387,34 @@ function toBlocks(lines, vocab) {
     if (!text) { prev = null; continue; }
     if (/ {3}/.test(raw) && !l.code && !bullet && !CODE.test(raw)) { out.push({ type: 'row', cells: raw.split(/ {3,}/) }); prev = l; continue; }
     if (l.code || (!bullet && CODE.test(raw) && !/^[A-Z][a-z]+ .*[a-z] [a-z]+/.test(raw))) { out.push({ type: 'code', text: raw, x: l.x || 0, size: l.size || 10 }); prev = l; continue; }
-    const step = raw.match(/^(\d{1,2})[.)]\s+(.*)$/);
+    const step = raw.match(/^(\d{1,2}(?:\.\d{1,2})?)[.)]\s+(.*)$/);
     // the rest of a bullet, wherever it sits: it starts small and nothing ended
-    const carries = prev && last && prev.page === l.page && (last.type === 'li' || last.type === 'n') && !bullet && !step && !l.brk && /^\p{Ll}/u.test(text) && !/[.?!:;]$/.test(last.text) && Math.abs(l.top - prev.top) < l.size * 3;
-    const wraps = carries || prev && last && !bullet && !step && !l.brk && (last.type === 'p' || last.type === 'li' || last.type === 'n')
-      && (typeof l.top !== 'number' || prev.page !== l.page || (l.top - prev.top <= l.size * 1.75 && l.top >= prev.top))
-      && Math.abs((l.size || 10) - (prev.size || 10)) <= (l.size || 10) * 0.15
-      && (prev.page === l.page || !/[.?!:]$/.test(last.text));
+    const carries = prev && last && prev.page === l.page && (last.type === 'li' || last.type === 'n' || last.type === 'p' && l.ocr) && !bullet && !step && !l.brk && /^\p{Ll}/u.test(text) && !/[.?!:;]$/.test(last.text) && Math.abs(l.top - prev.top) < l.size * 3;
+    const wraps = !l.item && (carries || prev && last && !bullet && !step && !l.brk && (last.type === 'p' || last.type === 'li' || last.type === 'n')
+      && (typeof l.top !== 'number' || prev.page !== l.page || (l.top - prev.top <= l.size * (l.ocr ? 2.7 : 1.75) && l.top >= prev.top))
+      && Math.abs((l.size || 10) - (prev.size || 10)) <= (l.size || 10) * (l.ocr ? 0.5 : 0.15)
+      // read from a picture: the line before must have been full, or cut mid-sentence
+      && (!l.ocr || vocab.slides && prev.page === l.page || prev.page === l.page && prev.x2 >= vocab.right - 90 || /^\p{Ll}/u.test(text))
+      && (prev.page === l.page || !/[.?!:]$/.test(last.text)));
     if (wraps) last.text = joinWrap(last.text, text, vocab);
-    else if (step) out.push({ type: 'n', n: +step[1], text: step[2] });
+    else if (step) out.push({ type: 'n', n: step[1], text: step[2] });
+    else if (l.item) out.push({ type: 'li', text });
     else out.push({ type: bullet ? 'li' : 'p', text });
     prev = l;
+  }
+  return out;
+}
+
+// "Some other hash functions:" and then short lines straight below each other is
+// a list, even without bullets.
+function markLists(lines) {
+  const out = lines.map((l) => ({ ...l }));
+  for (let i = 0; i < out.length; i++) {
+    if (!/\p{L}.*:$/u.test(out[i].text) || typeof out[i].x !== 'number') continue;
+    let j = i + 1;
+    while (out[j] && out[j].page === out[i].page && !BULLET.test(out[j].text) && words(out[j].text).length <= 5 && !/[.;:=,]|^\d/.test(out[j].text) && Math.abs(out[j].x - out[i + 1].x) < 4) j++;
+    if (j - i > 3) for (let k = i + 1; k < j; k++) out[k].item = true;
+    if (out[i + 1]) out[i + 1].brk ||= j - i > 3;
   }
   return out;
 }
@@ -379,13 +427,19 @@ function joinWrap(a, b, vocab) {
   return a.slice(0, -1) + b;
 }
 
-const tidy = (s) => s.replace(/\s+/g, ' ').replace(/\s+([,.;:?!])(?=\s|$)/g, '$1').replace(/\bO (n log n|log n|n ?\^\{\d\}|n ?\+ ?k|1|n)(?! ?(?:log|\+|\^))(?=[\s,.;|]|$)/g, 'O($1)').trim();
+const UP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', n: 'ⁿ' };
+const DOWN = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉' };
+const plainScript = (s) => s.replace(/\^\{([\dn])\}/g, (m, c) => UP[c]).replace(/_\{(\d)\}/g, (m, c) => DOWN[c]);
+const tidy = (s) => plainScript(tidyText(s));
+const tidyText = (s) => s.replace(/\s+/g, ' ').replace(/\s+([,.;:?!])(?=\s|$)/g, '$1').replace(/\bO (n log n|log n|n ?\^\{\d\}|n ?\+ ?k|1|n)(?! ?(?:log|\+|\^))(?=[\s,.;|]|$)/g, 'O($1)').trim();
 
-function toTopic(s, seenTerms, { name, slides, title, unpaged }) {
+function toTopic(s, seenTerms, { name, slides, title, unpaged, samples }) {
   // Whole words only: the halves of a word cut at a line end do not count.
   const cut = (l) => l && /\p{L}-\s*$/u.test(l.text);
   const vocab = new Set(s.lines.flatMap((l, i) => l.text.replace(/\p{L}+-\s*$/u, '').replace(cut(s.lines[i - 1]) ? /^\s*\p{L}+/u : /^$/, '').toLowerCase().match(/\p{L}+(?:-\p{L}+)*/gu) || []));
   vocab.slides = slides;
+  vocab.samples = samples;
+  vocab.right = Math.max(0, ...s.lines.map((l) => l.x2 || 0));
   const blocks = toBlocks(s.lines, vocab);
   const t = { title: s.title === 'Introduction' && !slides ? title : s.title, pages: unpaged ? name : (name ? name + ', ' : '') + (slides ? 'slide' : 'page') + (s.from === s.to ? ' ' + s.from : 's ' + s.from + '–' + s.to), tldr: '', body: [], terms: [], facts: [], steps: [], edgeCases: [], remember: [], traps: [] };
   if (s.chapter && s.chapter !== s.title && words(s.title).length <= 2) t.title = s.chapter + ': ' + s.title;
@@ -397,9 +451,20 @@ function toTopic(s, seenTerms, { name, slides, title, unpaged }) {
   };
   let prose = 0;
   let lead = s.title;
+  let ask = !NOT_LESSON.test(s.title); // false under "Objectives", "Exercises" and the like
+  const fact = (x) => {
+    x = x.replace(/\s+to do (?:this|that|so)\.$/, '.');
+    // "The class Baby has ..." is about the sample program, not the lesson
+    if (vocab.samples.size && (x.match(/[\p{L}\d]+/gu) || []).some((w) => vocab.samples.has(w))) return false;
+    const k = 'fact ' + norm(x);
+    if (!ask || MATHY.test(x) || wordy(x) < 0.72 || splitOptions(x) || !strictFact(x) || seenTerms.has(k)) return false;
+    seenTerms.add(k);
+    t.facts.push(x);
+    return true;
+  };
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
-    if (b.type === 'h') { t.body.push('### ' + b.text); lead = b.text; continue; }
+    if (b.type === 'h') { t.body.push('### ' + b.text); lead = b.text; ask = !NOT_LESSON.test(b.text); continue; }
     if (b.type === 'code') {
       const run = [];
       for (; i < blocks.length && blocks[i].type === 'code'; i++) run.push(blocks[i]);
@@ -418,26 +483,40 @@ function toTopic(s, seenTerms, { name, slides, title, unpaged }) {
     const text = tidy(b.text);
     if (b.type === 'n') {
       const run = [b];
-      while (blocks[i + 1] && blocks[i + 1].type === 'n' && blocks[i + 1].n === run[run.length - 1].n + 1) run.push(blocks[++i]);
-      const items = run.map((r) => tidy(r.text));
-      if (run.length >= 3 && run[0].n === 1 && /\b(?:steps?|procedure|algorithm|how to|process|order|sequence|method|phases?|stages?)\b/i.test(lead) && items.every((x) => words(x).length >= 2 && x.length < 220 && wordy(x) > 0.5)) t.steps.push({ title: lead.replace(/[:.]$/, ''), items });
-      else t.body.push(...run.map((r, k) => r.n + '. ' + items[k]));
+      while (blocks[i + 1] && blocks[i + 1].type === 'n' && follows(run[run.length - 1].n, blocks[i + 1].n)) run.push(blocks[++i]);
+      // "2. Convert the integer part" with 2.1, 2.2, 2.3 under it: the small steps say it all
+      const small = run.filter((r, k) => !(run[k + 1] && String(run[k + 1].n).startsWith(r.n + '.')));
+      const items = small.map((r) => tidy(r.text).replace(/\brepeat (?:step )?\d+\.\d+/i, 'Repeat that'));
+      const doing = items.filter((x) => isCommand(x)).length >= items.length * 0.7;
+      if (ask && small.length >= 3 && String(run[0].n) === '1' && (doing || /\b(?:steps?|procedure|algorithm|how to|process|order|sequence|method|phases?|stages?)\b/i.test(lead)) && items.every((x) => words(x).length >= 2 && x.length < 220 && wordy(x) > 0.5 && !/[:,]$/.test(x))) t.steps.push({ title: stepTitle(lead, s.title), items });
+      else t.body.push(...run.map((r) => r.n + '. ' + tidy(r.text)));
       prose += 40;
-      for (const x of items) if (goodFact(x)) t.facts.push(x);
+      for (const x of items) for (const p of sentences(x)) fact(p);
       lead = s.title;
       continue;
     }
     if (letters(text) < 3 || (wordy(text) < 0.35 && text.length < 60)) continue; // array drawings, page furniture
     prose += text.length;
     t.body.push(b.type === 'li' ? '- ' + text : text);
+    if (isObjective(text) || SKIP_LEAD.test(text)) { lead = text; ask = false; continue; }
+    if (b.type !== 'li' && !NOT_LESSON.test(s.title) && !ask && /:$/.test(text)) ask = true;
+    const under = lead;
     lead = text;
     const note = text.match(/^(?:note|remember|important|tip|key point|reminder|take note)\s*(?:#?\d+)?\s*[:!\-–—]\s*(.{10,})$/i);
-    if (note) { t.remember.push(note[1]); continue; }
+    if (note && !isCommand(note[1])) { t.remember.push(note[1]); continue; }
+    // A heading and then "A rectangular array of elements ...": what the heading means.
+    if (ask && /^an?\s/i.test(text) && words(under).length <= 4 && under !== text && addTerm(headDef(under, text))) continue;
+    const first = under === s.title || blocks[i - 1]?.type === 'h';
+    let it = first && /^It is an? /.test(text) ? subject(under) : ''; // what "It" stands for in the next sentence
     for (const p of sentences(text)) {
       const sent = p.replace(/^[“"]([^“”"]*)[”"]$/, '$1');
-      const isDef = addTerm(sentenceDef(sent)) || (p === text && addTerm(colonDef(sent)));
-      if (goodFact(sent) && !seenTerms.has('fact ' + norm(sent))) { seenTerms.add('fact ' + norm(sent)); t.facts.push(cap(sent)); }
-      else if (isDef) continue;
+      if (!ask) break;
+      const whole = it && /^It\s/.test(sent) ? it + sent.slice(2) : (b.type === 'li' || slides) && text.startsWith(sent) ? cap(sent) : sent;
+      const line = p === text ? colonDef(sent) : null; // "Stack: last in, first out"
+      const def = sentenceDef(whole) || calledDef(whole) || line;
+      const kept = def && addTerm(def);
+      if (!/^It\b/.test(whole) && !(kept && def === line)) fact(whole);
+      if (def && !/^It\s/.test(sent)) it = /[^s]s$/.test(def.term) || !whole.toLowerCase().includes(def.term.toLowerCase() + ' is') ? '' : whole.slice(0, whole.toLowerCase().indexOf(def.term.toLowerCase()) + def.term.length);
     }
   }
   if (!t.body.length && !t.steps.length || prose < 20) return null;
@@ -449,28 +528,41 @@ function toTopic(s, seenTerms, { name, slides, title, unpaged }) {
   return t;
 }
 
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const cap = (s) => (/^\S*[._(]\S/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1)); // not "Java.io"
 const MATHY = /[_^]\{|[=<>≤≥√∑∫]|\b\w+\[|[{};]/;
 
-// A sentence that still makes sense alone on a quiz card.
-function goodFact(s) {
-  const n = words(s).length;
-  return n >= 5 && /^[“"(]?\p{L}/u.test(s) && !/[«»|~\\[\]]| \+ |\s\S{1,2}\s\S{1,2}\s\S{1,2}\s\S{1,2}\s/.test(s) && s.length >= 25 && s.length <= 260 && !/[?:,]$/.test(s) && wordy(s) > 0.72 && !MATHY.test(s) && (VERB.test(s) || (/[.!]$/.test(s) && n >= 7)) && !CONTEXT_ONLY.test(s)
-    && !/^(?:and|or|but|so|then|because|which|that|if so|thus|therefore|hence|also|however|for example|e\.g|i\.e|this|these|those|they|there|find|write|design|solve|draw|here)\b/i.test(s) && !splitOptions(s);
-}
+const SKIP_LEAD = /^(?:objectives?|learning (?:outcomes?|objectives?)|(?:practice|sample) problems?|tasks?|drills?|references?|problem domain)\b.{0,20}:?$/i;
+const follows = (a, b) => { const [x, y = 0] = String(a).split('.').map(Number); const [u, v = 0] = String(b).split('.').map(Number); return u === x ? v === y + 1 : u === x + 1 && v <= 1; };
+const stepTitle = (lead, title) => (words(lead).length <= 10 && !/^\W/.test(lead) ? lead : title).replace(/\s*[:.\-]+$/, '');
 
 function goodTerm({ term, def }) {
-  return !NOT_A_TERM.test(term) && letters(term) >= 2 && wordy(term) > 0.75 && words(term).length <= 6 && !MATHY.test(term) && !/[?!]/.test(term) && !/^(?:perspective|purpose|use|role|result|reason) of\b/i.test(term)
-    && words(def).length >= 3 && def.length <= 320 && wordy(def) > 0.65 && !MATHY.test(def) && !CONTEXT_ONLY.test(def) && !/[?]$/.test(def);
+  return !NOT_A_TERM.test(term) && letters(term) >= 2 && wordy(term) > 0.75 && words(term).length <= 6 && !MATHY.test(term) && def.length <= 320 && wordy(def) > 0.65 && !MATHY.test(def) && strictTerm(term, def);
+}
+
+// "What is Analysis of Algorithms?" -> "Analysis of Algorithms"
+const subject = (head) => (words(head).length <= 7 ? head.replace(/^what (?:is|are)\s+(?:an?\s+|the\s+)?/i, '').replace(/\s*[?:.]+$/, '') : '');
+
+// "Java Generics" and under it "A facility of Java that allows ..."
+function headDef(head, text) {
+  const def = sentences(text)[0].replace(/\.$/, '');
+  const start = def.split(/\b(?:that|which|where|who|used|of|in|with|for)\b/i)[0];
+  if (/\b(?:is|are|was|has|have|can|will|does|do)\b/i.test(start) || words(def).length < 5 || !/^[\p{Lu}]/u.test(head) || !/\b(?:that|which|where|who|used|of|in|with|for)\b/i.test(def) || words(start).length > 6) return null;
+  return { term: head.replace(/\s*:$/, ''), def };
+}
+
+// "The most linearly independent vectors in a set is called the rank."
+function calledDef(s) {
+  const m = s.match(/^(.{15,}?),?\s+(?:is|are)\s+(?:called|known as|referred to as|termed)\s+(?:an?\s+|the\s+)?[“"']?([\p{L}][\p{L}\p{N}' -]{2,45}?)[”"']?\.?$/u);
+  return m && !/^(?:it|this|these|they|he|she)\b/i.test(m[1]) && words(m[2]).length <= 6 ? { term: cap(m[2]), def: m[1].replace(/^(?:the|an?)\s/i, (x) => x.toLowerCase()) } : null;
 }
 
 // "Merge sort is a divide and conquer sorting algorithm."
 function sentenceDef(s) {
-  const m = s.match(/^(?:an?\s+|the\s+)?([\p{L}\p{N}][\p{L}\p{N}'’()/ -]{1,50}?)\s+(?:is|are|refers? to|denotes?|means|is defined as|are defined as|is called|is known as)\s+((?:an?|the|any|when|where|how|one|data|numbers?|a set|used)\b.{8,})$/iu);
+  const m = s.match(/^(?:an?\s+|the\s+)?([\p{L}\p{N}(][\p{L}\p{N}'’()/ -]{1,50}?)\s+(?:is|are|refers? to|denotes?|means|is defined as|are defined as|is called|is known as)\s+((?:an?|the|any|when|where|how|one|data|numbers?|a set|used)\b.{8,})$/iu);
   if (!m) return null;
   const term = m[1].trim();
   if (words(term).length > 5 || /\b(?:is|are|of|to|that|which|if|in|on|when|not|and|or|there|it|this|goal|number|output|input|one|value)\b/i.test(term)) return null;
-  return { term: cap(term), def: m[2].replace(/\.$/, '').trim() };
+  return { term: cap(term.replace(/^(?:the|an?)\s+/i, '')), def: m[2].replace(/\.$/, '').trim() };
 }
 
 // "Stack: last in, first out". No "=", which is nearly always a formula here.
