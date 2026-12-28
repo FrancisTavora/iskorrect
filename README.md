@@ -7,11 +7,13 @@ A free reviewer app. Add your PDFs (slides, handouts, books, reviewers, past exa
 - Your reviewers stay on your device. Nothing leaves it unless you share it.
 - Works for any subject.
 
-## Three ways to make a reviewer
+## Start in a minute
 
-1. **No AI (default).** In **New**, choose files or paste notes. See "Any PDF, any size" below. In pasted notes, headings become topics, `Term: meaning` lines become key terms, numbered lists become step walkthroughs, and sentences become facts. Labels such as `TL;DR:`, `Remember:`, `Edge:`, `T:`/`F:`, `Q:`/`A:`, `Essay:` and `Exam: 20 TF 15 MC` are recognized.
-2. **Any free chatbot.** In **New**, tap **Copy prompt**, paste it into any free AI chat (with your PDF attached if you like), then paste the JSON reply back into iskorrect.
-3. **Optional on-device AI.** Off by default. In **Settings**, tap **On-device AI**, pick a model (Small, about 1 GB, or Better, about 2.5 GB) and download it once. It runs in your browser through WebGPU (recent Chrome or Edge, Chrome on Android), so it is free and private. It adds TL;DRs, edge cases and traps to a reviewer, and helps the tweak box with requests the rules don't understand. Nothing AI-related loads until you turn it on.
+Open https://francistavora.github.io/iskorrect/ on any phone or computer. Tap **Add your files or notes**, choose a file, tap **Make my reviewer**, then **Start**. There is nothing to install, sign up for or set up, and no AI is involved.
+
+In pasted notes, headings become topics, `Term: meaning` lines become key terms, numbered lists become step walkthroughs, and sentences become facts. Labels such as `TL;DR:`, `Remember:`, `Edge:`, `T:`/`F:`, `Q:`/`A:`, `Essay:` and `Exam: 20 TF 15 MC` are recognized.
+
+Optional: if you already use an AI chat, **New** has a link to write the lessons with a chatbot. It gives you a prompt to copy, and you paste the reply back.
 
 ## Studying
 
@@ -53,7 +55,7 @@ Add one or more exam PDFs in **New** (or paste the exam text). iskorrect reads t
 
 The **Exams** tab is the answer key: quiz mode, "Show answer and solution", a "See it" visual, your own answer with points you give yourself, and a timed exam mode scored over the exam's own "graded over".
 
-iskorrect can't solve problems by itself. To get answers and step-by-step solutions for free, tap **Get answers with a free chatbot**: copy the prompt (it uses the exam-reviewer method), paste it into any AI chat with the exam PDF attached, and paste the reply back. The same reply can add lessons, flashcards, practice questions and tools. You can also type answers in yourself. Once one person has the answers, **Share** gives classmates the whole reviewer, free.
+If a paper has no answer key, type the answers in under each problem. Or, if you use an AI chat, tap **get them from a chatbot**: copy the prompt (it uses the exam-reviewer method), paste it into any AI chat with the exam PDF attached, and paste the reply back. The same reply can add lessons, flashcards, practice questions and tools. Once one person has the answers, **Share** gives classmates the whole reviewer, free.
 
 **Tools** are interactive step-by-step tracers you can open on your own input: resistor networks, base conversion, K-map minimizer, truth tables, flip-flop circuits and pattern-detector state machines. A problem's "See it" can open one already set up for that problem.
 

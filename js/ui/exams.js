@@ -64,9 +64,8 @@ export function render(el, pack, ctx) {
       h('a', { class: 'btn small', href: '#/add/' + encodeURIComponent(pack.id) }, '+ Add another exam')));
     const solve = h('div', {});
     if (missing) {
-      kids.push(h('div', { class: 'card callout' },
-        h('p', {}, h('strong', {}, missing + ' of ' + exam.items.length + ' problems have no answer yet. '), 'iskorrect reads exams without AI, but it can\'t solve problems by itself. Get answers and step-by-step solutions free from any AI chat, or type them in under each problem.'),
-        h('button', { class: 'btn primary', type: 'button', onclick: () => { solve.replaceChildren(solvePanel(pack, exam, ctx)); solve.scrollIntoView({ behavior: 'smooth' }); } }, 'Get answers with a free chatbot')));
+      kids.push(h('p', { class: 'muted small' }, 'This paper came without answers for ' + missing + ' of ' + exam.items.length + ' problems. You can type them in under each problem, or ',
+        h('button', { class: 'linkish', type: 'button', onclick: () => { solve.replaceChildren(solvePanel(pack, exam, ctx)); solve.scrollIntoView({ behavior: 'smooth' }); } }, 'get them from a chatbot'), '.'));
     } else {
       kids.push(h('p', { class: 'muted small' }, h('button', { class: 'linkish', type: 'button', onclick: () => solve.replaceChildren(solvePanel(pack, exam, ctx)) }, 'Improve with a chatbot: lessons, flashcards and practice')));
     }
@@ -199,7 +198,7 @@ export function render(el, pack, ctx) {
     const att = (prog().examAttempts || []).slice(0, 29);
     att.unshift({ exam: exam.id, name: exam.name, date: new Date().toISOString(), minutes: Math.round((Date.now() - sitting.started) / 60000), auto: s.earned, total: s.total });
     put({ examSitting: null, examAttempts: att, examQuiz: false });
-    toast('Finished. Choices are checked; now give yourself points on the written problems.');
+    toast(s.ungraded ? 'Finished. Choices are checked. Now give yourself points on the written problems.' : 'Finished. Your score is at the top.');
     render(el, pack, ctx);
     window.scrollTo(0, 0);
   }
