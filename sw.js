@@ -39,6 +39,7 @@ const ASSETS = [
   'js/coverage.js',
   'js/docparse.js',
   'js/solve/core.js',
+  'js/solve/java.js',
   'js/solve/methods.js',
   'js/solve/skills.js',
   'js/tools/parts.js',

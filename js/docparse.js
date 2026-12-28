@@ -13,7 +13,7 @@ import { notesToPack, parseDefinition, sentences } from './generator.js';
 import { parseExam, textToPages, splitOptions } from './examparse.js';
 import { examFromParsed, addExams, packFromExams } from './exampack.js';
 import { normalizePack, slug, uid } from './schema.js';
-import { strictFact, strictTerm, isCommand, isObjective, mendLetters, NOT_LESSON, DANGLING } from './quality.js';
+import { strictFact, strictTerm, isCommand, isObjective, mendLetters, isModel, NOT_LESSON, DANGLING } from './quality.js';
 
 // Topics per file; smaller ones are folded into their neighbour. Books get more.
 const maxTopics = (pages) => Math.max(60, Math.min(150, Math.round(pages / 8)));
@@ -425,9 +425,15 @@ const CODE = /[;{}]\s*$|^\s*(?:\/\/|#include|def |class |public |private |void |
 // Lines into blocks: paragraphs (wrapped lines rejoined), bullets, table rows, code.
 function toBlocks(linesIn, vocab) {
   const lines = markLists(linesIn);
+  const edges = rightEdges(lines);
   const out = [];
   let prev = null;
+  let done = 0;
+  let page = 0;
+  const stamp = () => { for (; done < out.length; done++) out[done].page = page; };
   for (const l of lines) {
+    stamp();
+    page = l.page;
     const raw = l.text.trim();
     if (l.sub) { out.push({ type: 'h', text: raw }); prev = null; continue; }
     if (!raw) { prev = null; continue; }
@@ -445,14 +451,39 @@ function toBlocks(linesIn, vocab) {
       && Math.abs((l.size || 10) - (prev.size || 10)) <= (l.size || 10) * (l.ocr ? 0.5 : 0.15)
       // read from a picture: the line before must have been full, or cut mid-sentence
       && (!l.ocr || vocab.slides && prev.page === l.page || prev.page === l.page && prev.x2 >= vocab.right - 90 || /^\p{Ll}/u.test(text))
-      && (prev.page === l.page || !/[.?!:]$/.test(last.text)));
+      && (prev.page === l.page || !/[.?!:]$/.test(last.text))
+      && !ownLine(prev, l, last.text, text, edges));
     if (wraps) last.text = joinWrap(last.text, text, vocab);
     else if (step) out.push({ type: 'n', n: step[1], text: step[2] });
     else if (l.item) out.push({ type: 'li', text });
     else out.push({ type: bullet ? 'li' : 'p', text });
     prev = l;
   }
+  stamp();
   return out;
+}
+
+// How far the text reaches on each page, or in each column of it.
+const placeOf = (l) => l.page + '/' + (l.colX || 0);
+function rightEdges(lines) {
+  const out = new Map();
+  for (const l of lines) if (typeof l.x2 === 'number') out.set(placeOf(l), Math.max(out.get(placeOf(l)) || 0, l.x2));
+  return out;
+}
+
+// Slides printed to PDF often draw their bullets, so nothing in the text marks
+// where one ends. A line starts its own when it begins like a sentence and its
+// first word would still have fit on the line above, or when it is a
+// "Term: meaning" straight below another one.
+const HANGS = /(?:[,(\-–—/&+=]|\b(?:a|an|the|of|to|in|on|at|by|for|from|with|and|or|but|nor|is|are|was|were|be|been|as|if|than|that|which|whose|its|their|this|these|into|between|not|no|can|may|must|will|should|using|called|e\.g\.|i\.e\.))$/i;
+const TERM_FIRST = /^\p{Lu}[\p{L}\p{N}()' -]{1,40}:\s+\S/u;
+function ownLine(prev, l, before, text, edges) {
+  if (l.ocr || prev.page !== l.page || typeof prev.x2 !== 'number' || typeof l.x !== 'number' || typeof prev.x !== 'number') return false;
+  if (!/^[\p{Lu}\p{N}"“]/u.test(text) || HANGS.test(before)) return false;
+  if (TERM_FIRST.test(text) && TERM_FIRST.test(before) && Math.abs(l.x - prev.x) < 4) return true;
+  if (Math.abs((l.x + l.x2) / 2 - (prev.x + prev.x2) / 2) < 3 && Math.abs(l.x - prev.x) > 6) return false; // centred text
+  const letter = (prev.x2 - prev.x) / Math.max(1, prev.text.trim().length);
+  return prev.x2 + letter * (text.split(/\s/)[0].length + 1) < (edges.get(placeOf(l)) || 0) - letter * 6;
 }
 
 // "Some other hash functions:" and then short lines straight below each other is
@@ -480,7 +511,8 @@ function joinWrap(a, b, vocab) {
 const UP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', n: 'ⁿ' };
 const DOWN = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉' };
 const plainScript = (s) => s.replace(/\^\{([\dn])\}/g, (m, c) => UP[c]).replace(/_\{(\d)\}/g, (m, c) => DOWN[c]);
-const tidy = (s) => plainScript(tidyText(s));
+// "weighted¹ graphs": the number of a footnote, not a power
+const tidy = (s) => plainScript(tidyText(s)).replace(/(\p{Ll}{4,})[¹²³⁴⁵⁶⁷⁸⁹](?=[\s,.;:)]|$)/gu, '$1').replace(/^[1-9](?=\p{Lu}\p{L}*\p{Ll}{3})/u, '');
 const tidyText = (s) => s.replace(/\s+/g, ' ').replace(/\s+([,.;:?!])(?=\s|$)/g, '$1').replace(/\bO (n log n|log n|n ?\^\{\d\}|n ?\+ ?k|1|n)(?! ?(?:log|\+|\^))(?=[\s,.;|]|$)/g, 'O($1)').trim();
 
 // Worked examples and word problems: worth reading, but what they say is about
@@ -498,7 +530,9 @@ function toTopic(s, seenTerms, { name, slides, title, unpaged, samples }) {
   const t = { title: s.title === 'Introduction' && !slides ? title : s.title, pages: unpaged ? name : (name ? name + ', ' : '') + (slides ? 'slide' : 'page') + (s.from === s.to ? ' ' + s.from : 's ' + s.from + '–' + s.to), tldr: '', body: [], terms: [], facts: [], steps: [], edgeCases: [], remember: [], traps: [] };
   if (s.chapter && s.chapter !== s.title && words(s.title).length <= 2) t.title = s.chapter + ': ' + s.title;
   const addTerm = (d) => {
-    if (!d || !goodTerm(d)) return false;
+    if (!d || offPages.has(at)) return false;
+    d = { ...d, def: d.def.replace(/^means (?:that )?(?=\S)/i, '') };
+    if (!goodTerm(d)) return false;
     // "NEXT STATE" was a heading; as a term it need not shout
     if (words(d.term).length > 1 && d.term === d.term.toUpperCase() && letters(d.term) > 7) d = { ...d, term: cap(d.term.toLowerCase()) };
     const k = norm(d.term);
@@ -509,18 +543,24 @@ function toTopic(s, seenTerms, { name, slides, title, unpaged, samples }) {
   let lead = s.title;
   const story = STORY.test(s.title) || STORY.test(title);
   let ask = !story && !NOT_LESSON.test(s.title); // false under "Objectives", "Exercises" and the like
+  let at = 0; // the page being read
   const fact = (x) => {
     x = x.replace(/\s+to do (?:this|that|so)\.$/, '.');
     // "The class Baby has ..." is about the sample program, not the lesson
     if (vocab.samples.size && (x.match(/[\p{L}\d]+/gu) || []).some((w) => vocab.samples.has(w))) return false;
     const k = 'fact ' + norm(x);
-    if (!ask || MATHY.test(x) || wordy(x) < 0.72 || splitOptions(x) || !strictFact(x) || seenTerms.has(k)) return false;
+    if (!ask || offPages.has(at) || MATHY.test(x) || wordy(x) < 0.72 || splitOptions(x) || !strictFact(x) || seenTerms.has(k)) return false;
     seenTerms.add(k);
     t.facts.push(x);
     return true;
   };
+  // Slides that describe the world of a sample program ("A pet has a name ...")
+  // say nothing of the lesson; nor does the rest of a slide after "Example:".
+  const offPages = new Set(slides ? blocks.filter((b) => (b.type === 'p' || b.type === 'li') && sentences(tidy(b.text)).some(isModel)).map((b) => b.page) : []);
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
+    at = b.page;
+    if (slides && b.type !== 'h' && b.type !== 'code' && /^(?:(?:sample|modified|word)\s)?(?:examples?|problems?|problem domain|scenario)\s*:?$/i.test(b.text || '')) offPages.add(b.page);
     if (b.type === 'h') { t.body.push('### ' + b.text); lead = b.text; ask = !story && !NOT_LESSON.test(b.text) && !STORY.test(b.text); continue; }
     if (b.type === 'code') {
       const run = [];

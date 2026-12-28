@@ -153,3 +153,15 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 - Coverage: a file's chapter name (`topic.unit`) counts. Chapter names win over file numbers, because files are often numbered differently from the announcement; a name after the number ("Chapter 6 (Roots)") is used when the numbers do not already contain it.
 - The announcement's exam format sets the mock exam.
 - Still better by hand: essays with model answers, hints about one teacher, classmates' questions, and pictures for theory. The copy-a-prompt way can add those.
+
+## v1.9: Java, circuit analysis, and cleaner slides (2026-12-28)
+
+Found by remaking two more real exams. One set of files was held back until the rules were done.
+
+- **Two columns on a slide.** Pages of a paper were split already, slides were not, so two lists or a program and its notes were read across. A slide is split when the rows on both sides do not share baselines, or both sides are lists, or one side is code. Labels of a drawing are never a column. Tables stay tables.
+- **Bullets that are only drawn.** Many PDFs have no bullet character in the text. A line starts its own point when its first word would still have fit on the line above, or when it is another "Term: meaning".
+- **What the exam covers.** "Coverage: Inheritance" now takes the whole file "Lecture09-Inheritance-modified.pdf", not only the topic with that exact name.
+- **Stories.** "A pet has a name and an age" is about a sample program. A slide with such a line gives no facts or terms.
+- **"Can be" claims are not twisted.** "Queues can be built from lists" says nothing about other things, so swapping a word does not make it false.
+- **New methods with computed answers:** Java (casting, overriding, super, abstract and final, interfaces, access, ArrayList and HashMap, threads), JavaFX basics, analysis of sequential circuits, Bairstow, resistors, pattern detectors. Slides full of formulas or code now give questions too.
+- **Code under a question** is its own field, so it is shown as code and the question stays readable.

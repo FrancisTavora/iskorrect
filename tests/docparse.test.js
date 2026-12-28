@@ -154,3 +154,44 @@ test('a 1,200-page book stays fast and bounded', () => {
   assert.ok(buildMock(pack).questions.length >= 20);
   assert.ok(performance.now() - t0 < 8000);
 });
+
+// Bullets drawn as shapes leave no mark in the text.
+test('bullets without bullet characters stay apart, wrapped lines stay together', () => {
+  const size = { size: 24 };
+  const d = analyzeDoc([slide(1, [
+    line('Kinds of boats', 60, { size: 44 }),
+    line('Canoe: a narrow boat moved with a paddle', 160, size),
+    line('Raft: a flat boat made of logs', 190, size),
+    line('Ferry: a boat that carries people and cars over a river', 220, size),
+    line('Boats float because they push away water, and the', 260, size),
+    line('water pushes back on them.', 290, size),
+  ])], { name: 'Boats.pdf', kind: 'lessons' });
+  const t = d.topics[0];
+  assert.deepEqual(t.terms.map((x) => x.term), ['Canoe', 'Raft', 'Ferry']);
+  assert.match(t.body, /push away water, and the water pushes back on them\./);
+});
+
+const put = (items, str, x, y, size = 18) => items.push({ str, x, transform: [size, 0, 0, size, x, 540 - y], width: str.length * size * 0.46, fontName: 'f' });
+
+test('two columns on a slide are read one at a time, a table stays a table', () => {
+  const two = [];
+  put(two, 'Rivers and lakes', 60, 50, 32);
+  ['• Rivers flow to the sea', '• Rivers carry sand', '• Rivers change course'].forEach((s, i) => put(two, s, 40, 140 + i * 34));
+  ['• Lakes are closed in', '• Lakes hold still water', '• Lakes may dry out'].forEach((s, i) => put(two, s, 400, 152 + i * 34));
+  const ls = pageLines(two, 720, 540);
+  assert.deepEqual(ls.map((l) => l.text.replace(/^• /, '').split(' ')[0]), ['Rivers', 'Rivers', 'Rivers', 'Rivers', 'Lakes', 'Lakes', 'Lakes']);
+  assert.ok(ls[4].colX > 200 && ls[4].para);
+  const table = [];
+  put(table, 'Rivers and lakes', 60, 50, 32);
+  [['River', 'Length in km'], ['Agno', '206 long'], ['Pampanga', '260 long'], ['Cagayan', '505 long']].forEach(([a, b], i) => { put(table, a, 40, 140 + i * 34); put(table, b, 400, 140 + i * 34); });
+  assert.ok(pageLines(table, 720, 540).every((l) => !l.colX));
+});
+
+test('the story of a sample program is not a fact of the lesson', () => {
+  const d = analyzeDoc([
+    slide(1, [line('Loops', 60, { size: 44 }), line('A loop repeats a block of code until its condition is false.', 160)]),
+    slide(2, [line('Loops', 60, { size: 44 }), line('A bakery has a name and a list of cakes for sale.', 160), line('Every cake can be sold to a customer only once.', 220)]),
+  ], { name: 'Loops.pdf', kind: 'lessons' });
+  assert.ok(d.topics.flatMap((t) => [...t.facts, ...t.terms.map((x) => x.def)]).every((f) => !/bakery|cake/.test(f)));
+  assert.match(JSON.stringify(d.topics), /repeats a block/);
+});

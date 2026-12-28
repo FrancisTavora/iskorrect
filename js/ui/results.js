@@ -66,6 +66,7 @@ export function renderResults(el, o) {
       return h('li', { class: 'card pq-miss' },
         h('div', { class: 'pq-topic-tag' }, pack.topics.find((t) => t.id === q.topic)?.title || ''),
         h('div', { class: 'pq-prompt' }, q.prompt),
+        q.code && h('div', { class: 'rich' }, h('pre', {}, h('code', {}, q.code))),
         h('div', { class: 'pq-ans low' }, 'You: ' + show(q, answers[q.id])),
         h('div', { class: 'pq-ans good' }, 'Answer: ' + answerText(q)),
         q.why && h('p', { class: 'muted' }, q.why),

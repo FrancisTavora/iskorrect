@@ -100,3 +100,12 @@ test('the copy prompt follows the options', () => {
   assert.ok(!p.includes('tf (true or false)'));
   assert.ok(!/undefined|NaN/.test(buildPrompt()));
 });
+
+test('halves of sentences, drawing labels and class diagrams are not asked', () => {
+  for (const s of ['Would have to wait until that engine stops running in full.', 'When a pump starts and takes the valve, other pumps', 'Paint to create an illusion of depth on a wall', 'A parrot has a name and an age that anyone may read.', 'Glass: if it is heated for too long it becomes soft and bends.']) assert.equal(strictFact(s), false, s);
+  assert.equal(strictFact('When a pump starts, the other pumps have to wait for the valve.'), true);
+  assert.equal(strictTerm('Can be used to', 'open the valve and close the pump again'), false);
+  assert.equal(strictTerm('x y', '204 Paint Colour of the wall'), false);
+  assert.deepEqual(tablesOf({ id: 't', title: 'Birds', body: '| Bird | Parrot |\n| name | name |\n| sing() | sing() |\n| fly() | fly() |' }), []);
+  assert.equal(flipped('A subclass is derived from one superclass in every program.', () => 0), null);
+});

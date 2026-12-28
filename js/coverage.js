@@ -139,6 +139,12 @@ function score(want, have) {
   return (hit / want.length) * (0.75 + 0.25 * Math.min(1, want.length / have.length));
 }
 
+// "Lecture09-Inheritance-modified" -> "Inheritance"; "Lec 13 - GUI1 (final)" -> "GUI"
+const plainName = (f) => {
+  const bare = f.replace(/[_]+/g, ' ').replace(/^\W*[\d.]+\W*/, '').replace(/^\W*(?:lecture|lect?|handout|module|lesson|week|topic|unit|chapter|ch)\W*\d[\d.]*\W*/i, '')
+    .replace(/\b(?:modified|final|updated?|revised|supplement(?:ary)?|slides?|deck|lab ?handouts?|handouts?|copy|notes|new|v\d+|part\W*\d*)\b/gi, ' ').replace(/(\p{L}{2,})\d+\b/gu, '$1');
+  return /\p{L}{2,}/u.test(bare) ? bare : f;
+};
 const fileOf = (t) => (t.pages || '').replace(/,\s*(?:slides?|pages?)\s[\d–-]+$/, '').replace(/\.(?:pdf|txt|md)$/i, '');
 // "4.1 - Trees" -> [4, 1]; "[Handout] 07 Circuits" -> [7]; "Chapter 3: Queues" -> [3]
 function numberOf(s) {
@@ -152,7 +158,7 @@ const within = (n, a, b) => {
 };
 
 export function matchCoverage(text, topics) {
-  const rows = topics.map((t, i) => ({ i, id: t.id, title: t.title, file: fileOf(t), tk: keys(t.title), fk: keys(fileOf(t).replace(/^\W*[\d.]+\W*/, '')), unit: t.unit || '' }));
+  const rows = topics.map((t, i) => ({ i, id: t.id, title: t.title, file: fileOf(t), tk: keys(t.title), fk: keys(plainName(fileOf(t))), unit: t.unit || '' }));
   for (const r of rows) r.num = numberOf(r.file) || numberOf(r.title);
   // "7.1" and "Handout 07" belong together: what one says about its chapter holds for the other.
   const family = new Map();
@@ -172,7 +178,9 @@ export function matchCoverage(text, topics) {
     });
     if (top < 0.6) return [];
     // Not one topic's exact name, but it fits a whole file or chapter: take that too.
-    const wide = (r) => top < 0.97 && Math.max(score(want, r.fk), score(want, r.uk)) >= 0.8;
+    // A file named the same is the whole lesson, even when one topic in it has that name too.
+    const named = rows.some((r) => score(want, r.fk) >= 0.97);
+    const wide = (r) => (top < 0.97 || named) && Math.max(score(want, r.fk), score(want, r.uk)) >= 0.8;
     return rows.filter((r) => s[r.i] >= top - 0.021 || wide(r)).map((r) => r.i);
   };
 

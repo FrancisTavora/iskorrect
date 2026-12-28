@@ -129,13 +129,16 @@ export function cutSheet(p, g) {
 
 // Lines of one page in reading order, two-column pages included.
 export function pageLines(items, width, height) {
-  const cols = height > width ? findColumns(items, width, height) : null;
+  const cols = height > width ? findColumns(items, width, height) : slideColumns(items, width, height);
   if (!cols) return itemsToLines(items, height);
   const right = itemsToLines(cols.right, height);
   const left = itemsToLines(cols.left, height);
   const minX = (ls) => Math.min(...ls.map((l) => l.x));
   const colX = minX(right) - minX(left);
-  return [...itemsToLines(cols.above, height), ...left, ...right.map((l) => ({ ...l, colX })), ...itemsToLines(cols.below, height)];
+  const below = itemsToLines(cols.below, height);
+  // Text never runs on from the foot of one column of a slide into the next.
+  if (width >= height) for (const part of [left, right, below]) if (part[0]) part[0].para = true;
+  return [...itemsToLines(cols.above, height), ...left, ...right.map((l) => ({ ...l, colX })), ...below];
 }
 
 // A page has two columns when an empty strip runs down its middle with real
@@ -162,6 +165,76 @@ function findColumns(items, width, height) {
     return { above: take((p) => p.y <= top + 1), below: take((p) => p.y >= bottom - 1), left: L.map((p) => p.it), right: R.map((p) => p.it) };
   }
   return null;
+}
+
+// Slides hold far less text than a page of a paper, so two columns there are
+// told from a table by their rows: the cells of a table share their baselines,
+// two lists or a text beside a drawing do not.
+function slideColumns(items, width, height) {
+  const its = items.filter((it) => it.str && it.str.trim()).map((it) => ({ it, x: it.transform[4], x2: it.transform[4] + (it.width || 0), y: height - it.transform[5], size: Math.hypot(it.transform[2], it.transform[3]) || 10 }));
+  if (its.length < 6) return null;
+  const chars = its.reduce((a, p) => a + p.it.str.length, 0);
+  let best = null;
+  for (let f = 0.28; f <= 0.721; f += 0.02) {
+    const g = f * width;
+    const side = (p) => (p.x2 <= g ? -1 : p.x >= g ? 1 : 0);
+    // the longest run of rows, from the bottom up, with nothing across the strip
+    const ys = [...new Set(its.map((p) => Math.round(p.y)))].sort((a, b) => a - b);
+    const cross = its.filter((p) => !side(p)).map((p) => p.y).sort((a, b) => a - b);
+    const cuts = [-1, ...cross, height + 1];
+    for (let i = 1; i < cuts.length; i++) {
+      const band = its.filter((p) => p.y > cuts[i - 1] + 1 && p.y < cuts[i] - 1);
+      const n = band.reduce((a, p) => a + p.it.str.length, 0);
+      if (n < chars * 0.35 || best && n < best.n) continue;
+      let L = band.filter((p) => side(p) < 0);
+      let R = band.filter((p) => side(p) > 0);
+      // The title stands above both columns even when it is short.
+      const body = [...band].sort((a, b) => a.size - b.size)[Math.floor(band.length / 2)]?.size;
+      const top = band.filter((p) => p.size >= body * 1.2 && p.y < Math.min(...band.filter((q) => q.size < body * 1.2).map((q) => q.y)));
+      L = L.filter((p) => !top.includes(p));
+      R = R.filter((p) => !top.includes(p));
+      if (L.length < 2 || R.length < 2) continue;
+      const gap = Math.min(...R.map((p) => p.x)) - Math.max(...L.map((p) => p.x2));
+      if (gap < Math.max(8, body * 0.8) || best && n === best.n && gap <= best.gap || !apart(rowsOf(L), rowsOf(R), body)) continue;
+      best = { n, gap, L, R, top };
+    }
+    if (ys.length < 3) return null;
+  }
+  if (!best) return null;
+  const inside = [...best.L, ...best.R];
+  const lo = Math.min(...inside.map((p) => p.y));
+  const rest = its.filter((p) => !inside.includes(p));
+  const take = (a) => a.map((p) => p.it);
+  return { above: take(rest.filter((p) => p.y < lo || best.top.includes(p))), below: take(rest.filter((p) => p.y >= lo && !best.top.includes(p))), left: take(best.L), right: take(best.R) };
+}
+
+function rowsOf(parts) {
+  const rows = [];
+  for (const p of [...parts].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    const last = rows[rows.length - 1];
+    if (last && p.y - last.y <= p.size * 0.4) { last.gap = Math.max(last.gap, p.x - last.x2); last.x2 = Math.max(last.x2, p.x2); last.text += ' ' + p.it.str.trim(); } else rows.push({ y: p.y, x2: p.x2, gap: 0, text: p.it.str.trim() });
+  }
+  return rows;
+}
+
+const STARTS = /^(?:[-•●○■▪◦➢➤✓✔▸►\uF0A7\uF0B7\uF0D8\uF0FC\uF076\uF0A8]|\d{1,2}[.)]\s)/;
+const CODEY = /[;{}]\s*$|^\s*(?:\/\/|public |private |protected |@Override|#include|import )/;
+function apart(L, R, size) {
+  if (L.length < 2 || R.length < 2) return false;
+  const long = (rows) => rows.reduce((a, r) => a + r.text.length, 0) / rows.length;
+  // Labels of a drawing or half a formula are no column: a column has words in
+  // it, or is a table of its own.
+  const wordy = (rows) => rows.reduce((a, r) => a + (r.text.match(/\p{L}{3,}/gu) || []).length, 0) >= 3;
+  const grid = (rows) => rows.length >= 4 && rows.filter((r) => /^(?:\S{1,5}\s+){2,}\S{1,5}$/.test(r.text)).length / rows.length > 0.7;
+  if (![L, R].every((rows) => long(rows) >= 5 && (wordy(rows) || grid(rows))) || ![L, R].some(wordy)) return false;
+  const [few, many] = L.length <= R.length ? [L, R] : [R, L];
+  const level = few.filter((a) => many.some((b) => Math.abs(a.y - b.y) < size * 0.25)).length / few.length;
+  const share = (rows, re) => rows.filter((r) => re.test(r.text)).length / rows.length;
+  if (share(L, STARTS) >= 0.4 && share(R, STARTS) >= 0.4) return true; // two lists
+  if (share(L, CODEY) >= 0.3 || share(R, CODEY) >= 0.3) return true; // a program and something beside it
+  // cells split again by wide gaps: a table with more columns
+  if (Math.max(...[L, R].map((rows) => rows.filter((r) => r.gap > size * 1.5).length / rows.length)) > 0.4) return false;
+  return level < 0.6 && Math.max(long(L), long(R)) >= 14;
 }
 
 // Real column text: many rows, and rows long enough to be sentences (this is
