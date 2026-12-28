@@ -68,6 +68,12 @@ test('exam format drops unknown types and zero counts', () => {
   assert.deepEqual(p.exam.format, [{ type: 'tf', count: 10 }, { type: 'order', count: 3 }]);
 });
 
+test('settings with a skipped topic work with a list of topic ids too', () => {
+  // Custom quiz and Mock exam pass a list; this used to throw once a topic was skipped
+  const s = normalizeSettings({ hidden: ['heaps', 'gone'], focus: ['stacks'] }, ['stacks', 'heaps']);
+  assert.deepEqual([s.hidden, s.focus], [['heaps'], ['stacks']]);
+});
+
 test('extractJson pulls JSON out of chatbot prose', () => {
   assert.equal(extractJson('Sure! ```json\n{"a":1}\n``` Hope it helps'), '{"a":1}');
   assert.equal(extractJson('Here: {"a":{"b":2}} done'), '{"a":{"b":2}}');

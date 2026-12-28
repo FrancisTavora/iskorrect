@@ -23,6 +23,8 @@ export async function importText(text) {
 // A finished reviewer (.json, or an interactive .html), not study material.
 export const isReviewerFile = (name, text) => /\.json$/i.test(name) || (looksLikeHtml(name, text) && /<script[\s>]/i.test(text));
 
+export const isFull = (err) => /quota/i.test(err?.name + ' ' + err?.message);
+
 // Returns the hash that opens it.
 export async function importReviewerFile(name, text) {
   if (looksLikeHtml(name, text)) return '#/h/' + htmlStore.add(name, text);
@@ -36,7 +38,7 @@ export function openFilesButton(onDone, cls = 'btn') {
     let ok = 0;
     for (const f of files) {
       try { await importReviewerFile(f.name, await f.text()); ok++; } catch (err) {
-        toast(f.name + ': ' + (/quota/i.test(err.name + err.message) ? 'this device is out of space' : err instanceof SyntaxError ? 'this is not a reviewer file' : err.message || 'this is not a reviewer file'));
+        toast(f.name + ': ' + (isFull(err) ? 'this device is out of space' : err instanceof SyntaxError ? 'this is not a reviewer file' : err.message || 'this is not a reviewer file'));
       }
     }
     if (ok) { toast(ok === 1 ? 'Added to your reviewers' : 'Added ' + ok + ' reviewers'); onDone(); }
@@ -51,7 +53,7 @@ export async function shareOne(pack) {
     toast((await copyText(link)) ? 'Link copied' : 'Could not copy the link');
   } else {
     download(fileName(pack), packToJson(pack));
-    toast('Too big for a link, so it was saved as a file. Send that file instead.');
+    toast('Too big for a link, so it was saved as a file. Send the file, and tell them to choose it in New on this site.');
   }
 }
 

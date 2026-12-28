@@ -48,7 +48,7 @@ export function nextAction(pack, progress) {
   switch (n.kind) {
     case 'resume': return { title: 'Continue your quiz', text: n.done + ' of ' + n.total + ' answered', button: 'Continue', run: go('quiz') };
     case 'sitting': return { title: 'Your timed exam is running', text: 'Go back before time runs out.', button: 'Go to exam', run: go('exams') };
-    case 'exam': return { title: 'Answer the past exam', text: 'Try each problem, then check the answer.', button: 'Open exam', run: go('exams') };
+    case 'exam': return { title: 'Answer the past exam', text: 'Work through it one problem at a time.', button: 'Open exam', run: go('exams') };
     case 'learn': return { title: 'Read your notes', text: '', button: 'Start reading', run: go('learn') };
     case 'first': return { title: 'Take a quick quiz', text: 'A short one, to find out what you already know.', button: 'Start', run: () => startQuick(pack) };
     case 'missed': return { title: 'Fix your mistakes', text: n.count + ' questions you got wrong before.', button: 'Fix them', run: () => startMissed(pack) };

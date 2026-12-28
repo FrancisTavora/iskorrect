@@ -10,7 +10,7 @@ import { levelBar, levelLegend, levelPill } from './levels.js';
 import * as tabLearn from './learn.js';
 
 const NOTE = {
-  learn: 'Read each topic, short version first', practice: 'Quizzes and mock exams', flashcards: 'Key terms, front and back', exams: 'Past exams with answers',
+  learn: 'Read each topic, short version first', practice: 'Quizzes and mock exams', flashcards: 'Key terms, front and back', exams: 'Past exams to answer',
   steps: 'Walk through processes in order', tools: 'Type your own problem, see every step', written: 'Essay prompts with model answers', classmates: 'Questions classmates remember',
 };
 const SHOW = 6;
@@ -22,7 +22,7 @@ export function render(el, pack, ctx, mods) {
   const levels = topicLevels(pack, prog);
   const n = countLevels(levels);
   const tried = levels.length > 0 && n.new < levels.length;
-  const next = canQuiz || !mods.length ? nextAction(pack, prog) : { title: 'Pick up where you like', text: '', button: 'Open ' + mods[0].label, run: () => { location.hash = base + mods[0].id; } };
+  const next = canQuiz || !mods.length || pack.exams?.length ? nextAction(pack, prog) : { title: 'Pick up where you like', text: '', button: 'Open ' + mods[0].label, run: () => { location.hash = base + mods[0].id; } };
   const soon = countdown(pack.exam?.date);
 
   const kids = [

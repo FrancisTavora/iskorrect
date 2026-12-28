@@ -8,11 +8,6 @@ import { h } from './util.js';
 const undoStacks = new Map(); // packId -> [previous settings], this visit only
 const lastMsg = new Map(); // packId -> message to show after the re-render
 
-// Phase 7 hook: an async (text, pack) => parseTweak-shaped result or null.
-// Called when the rule parser didn't understand all of the text.
-let aiFallback = null;
-export function setTweakFallback(fn) { aiFallback = typeof fn === 'function' ? fn : null; }
-
 // Saves new settings for a pack and tells everyone. Other tabs may call this too.
 export function saveSettings(ctx, pack, settings, { undoable = true } = {}) {
   if (undoable) {
@@ -60,16 +55,11 @@ export function render(el, pack, ctx) {
     done({ ok: true, text: 'Undone.' });
   }
 
-  async function apply(e) {
+  function apply(e) {
     e.preventDefault();
     const text = input.value.trim();
     if (!text) { input.focus(); return; }
-    let r = parseTweak(text, pack);
-    // Phase 7: also ask the AI when the rules only got part of it ("make it chill, I keep failing the hard ones").
-    if ((!r.ok || r.unknown?.length) && aiFallback) {
-      msg.replaceChildren(h('p', { class: 'muted' }, 'Asking on-device AI…'));
-      try { r = (await aiFallback(text, pack)) || r; } catch { /* keep the rule result */ }
-    }
+    const r = parseTweak(text, pack);
     if (!r.ok) {
       lastMsg.set(pack.id, null);
       showMsg({ ok: false, text: r.summary, examples: r.examples });

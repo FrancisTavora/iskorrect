@@ -20,13 +20,12 @@ You are my co-builder on **iskorrect**, a free, publishable reviewer app based o
 - It's modular. A reviewer is a shareable JSON "pack" (topics, terms, facts, steps, traps, questions, essays, exam format). Each tab is a module that turns on when the pack has content for it.
 - It's repeatable. The same notes always give the same reviewer, with a seed so you can reshuffle on purpose.
 
-**How it makes reviewers (3 tiers, no subscription required)**
+**How it makes reviewers (no subscription required)**
 1. **No AI (default):** a rule-based generator turns notes into a pack. Headings become topics, "Term: meaning" lines become key terms, numbered lists become step walkthroughs, and sentences become facts. Labels like TL;DR:, Remember:, Edge:, T:/F:, Q:/A: with a)–d) options, Essay:, and Exam: 20 TF 15 MC are recognized. Questions are generated from the pack: T/F, MC, identification, fill-in-the-blank, ordering.
-2. **Any free chatbot:** a "Copy prompt" button builds a prompt with my reviewer method and the pack format. The user pastes it into any free AI chat, then pastes the JSON back into iskorrect.
-3. **Optional on-device AI:** a small model runs in the browser through WebGPU (for example WebLLM). It's free and private after a one-time download. It adds TL;DRs, edge cases and traps, and understands freeform tweaks. It's always optional.
+2. **Any free chatbot (optional):** a "Copy prompt" button builds a prompt with my reviewer method and the pack format. The user pastes it into any free AI chat, then pastes the JSON back into iskorrect.
 
 **Tweaks by just saying it**
-A text box on each reviewer that understands plain requests without AI: "more true or false", "only multiple choice", "harder", "50 questions", "focus on photosynthesis", "skip chapter 3", "show answers at the end", "mock exam 20 TF 10 MC", "new questions", "hide flashcards". When it doesn't understand a request, it uses the on-device AI if it's on. Otherwise it shows examples of what it understands.
+A text box on each reviewer that understands plain requests without AI: "more true or false", "only multiple choice", "harder", "50 questions", "focus on photosynthesis", "skip chapter 3", "show answers at the end", "mock exam 20 TF 10 MC", "new questions", "hide flashcards". When it doesn't understand a request, it shows examples of what it understands.
 
 **Modules (from my exam-reviewer skill)**
 - Learn: TL;DR anyone can understand → full explanation → step demos (Back/Next) → "Every edge case" → "Remember for the exam" → T/F traps. A "Focus" callout comes first.

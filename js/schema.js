@@ -292,6 +292,7 @@ export function normalizeFormat(format) {
 // Cleans a settings object (from a pack, a tweak, or the UI). Unknown values
 // fall back to the defaults, so the engine never sees junk.
 export function normalizeSettings(raw, topicIds) {
+  const known = topicIds && new Set(topicIds); // a Set or a list
   const s = raw && typeof raw === 'object' ? raw : {};
   const types = {};
   for (const k of Object.keys(QUESTION_TYPES)) {
@@ -304,7 +305,7 @@ export function normalizeSettings(raw, topicIds) {
     kinds[k] = Number.isFinite(w) && w >= 0 ? Math.min(w, 10) : 1;
   }
   if (!Object.values(kinds).some((w) => w > 0)) for (const k of Object.keys(kinds)) kinds[k] = 1;
-  const ids = (v) => [...new Set(arr(v).map(str).filter((x) => x && (!topicIds || topicIds.has(x))))];
+  const ids = (v) => [...new Set(arr(v).map(str).filter((x) => x && (!known || known.has(x))))];
   const seed = Number(s.seed);
   return {
     types,
