@@ -108,3 +108,48 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 - Topics have an optional `pages` ("Sorting.pdf, slides 40–72"), so students can go back to the source. Files are ordered by the numbers in their names, which is what makes ranges work.
 - What's covered (`js/coverage.js`): the announcement is read with rules, no AI. A range takes everything between its two ends in the material's order. What was understood, and anything not found, is always shown. The result is `settings.hidden` (the same as the "skip" tweak) plus the text in `pack.coverage`, so it can be undone. A screenshot dropped with the study files that looks like a post is used as coverage.
 - Quizzes on huge packs use a seeded share of each topic's notes (`MAX_NOTES`), so making one stays quick; "New questions" brings a different share.
+
+## v1.4: more file types (2026-12-26)
+
+- Chosen from what is really in the professors' Drive folder: mostly PDFs, then ZIPs of labs and examples, C and Java code, a few Word handouts, videos. PowerPoint was added because it costs little once ZIP and XML reading exist.
+- No new library: `js/docfiles.js` reads ZIP (with the browser's `DecompressionStream`), `.docx` and `.pptx` itself. Only the parts needed are read, so a big folder download does not have to fit in memory. `js/ui/readfile.js` is the one place that turns a picked file into something the Create screen uses.
+- Word and PowerPoint become the same page and line shape as PDFs, plus what the file already knows: `line.role` (`title` on a slide, `heading` with `level` in Word), `line.code`, `line.para` (never joined), `page.unpaged` (no page numbers).
+- Code is shown in Learn only. A line of a program means little on a quiz card, and questions made from code comments were out of context.
+- In a ZIP, program input and output files, build files and pictures beside code or notes (sprites, screenshots) are left out. A ZIP of only pictures is read as photos of notes.
+- Not read: video and audio, `.doc`/`.ppt`, Xournal++ (`.xopp`). Each says so in plain words.
+
+## v1.5: easier to use (2026-12-26)
+
+- One idea per screen, and one yellow button for the next thing to do. Home and each reviewer's Overview start with that "next" card; `nextStep()` in `js/mastery.js` decides it: continue a quiz, running timed exam, past exam (when there are no lessons), first quiz, fix 3 or more mistakes, weakest topic, untried topics, another quick quiz, mock exam.
+- Navigation: a top bar with back, and in a reviewer a bottom bar with Overview plus at most 4 tabs. Other tabs are tiles on the Overview. Old links (`#/r/<id>/learn` and so on) still work. `#/r/<id>` now opens the Overview, not the first tab.
+- The tweak box moved from the top of every tab to `#/r/<id>/customize`. The ⋯ menu holds everything you do to a reviewer (customize, coverage, add files, date, rename, share, file, delete).
+- New reviewer shows only the file button at first. Name, exam date, coverage and the make button appear once something was added. Files stay there if you leave the screen by accident. Reviewer files (.json, scripted .html) picked there open right away.
+- Quizzes are routes (`#/r/<id>/quiz`) and are saved in `progress.session` with their questions, so reloads, app updates and changed settings can't break one halfway. Only one unfinished quiz per reviewer. Time counts only while the quiz is on screen.
+- What the student knows lives in progress, never in the pack, so sharing a reviewer never shares it: `progress.topics` (last 12 answers per topic), `progress.missed` (up to 80 questions; one right answer removes it), `progress.quizzes`. Scores from before v1.5 are used until a topic has its own answers.
+- Levels: strong is 80% or more over at least 4 answers, weak is under 60%. Shown as words, not one "readiness" number, because that would promise more than quizzes can tell.
+- "I don't know" counts as wrong. Questions never reached count for nothing. A typed answer that means the same can be counted right by the student.
+- Look: yellow pad paper and ballpen blue. Gabarito (OFL, 33 KB, `fonts/`) for headings, system font for text, icons drawn in `js/ui/icons.js`. Colors are variables at the top of `css/app.css`.
+- `sw.js` now fetches with `cache: 'reload'` when installing, so an update can't mix old files from the browser's own cache with new ones.
+
+## v1.6: better questions, more to steer (2026-12-26)
+
+- Checked by reading questions made from 18 real course files (slides, handouts, labs, past exams) against the source. The files stay out of this public repo; tests use made-up notes.
+- Fewer, correct questions beat more. A thin deck gives a short quiz. Nothing is asked when the notes cannot tell a wrong choice from a right one.
+- Two facts that differ by one opposite word ("at most its parent", "at least its parent") are each right only under their own heading, so neither is asked.
+- True or false statements are made false with an opposite (first/last, positive/negative) before a swapped idea, and a set keeps true and false about even.
+- New settings `kinds` and `choices` have defaults that change nothing for saved reviewers.
+- Known limits: slides with two columns side by side can still mix their text, formulas in pictures are not asked, and a mistake in the notes is repeated in the question.
+
+## v1.7: as good as a hand-made reviewer (2026-12-27)
+
+- Checked by making reviewers from the same course files as four reviewers made by hand, and comparing coverage, question types, answers, tools, cards and formulas. One of the four was held back until the rules were done; what it showed was then fixed too. None of that material is in this public repo.
+- The app can now solve problems of standard methods itself (`js/solve/`). `skills.js` finds which methods the lessons teach; `methods.js` computes every step; `core.js` holds textbook basics and formulas. Quizzes, tools and answers share the same computed steps, so they cannot disagree. This replaces "iskorrect does not solve problems" from v1.2, but only for these methods. Problems typed in a past exam are still not solved.
+- Nothing in `js/solve/` comes from one teacher. Numbers are random, prompts spell out the rules they use (pivot, ties, bit order), and things classes disagree on are left out.
+- Wrong choices are the results of real mistakes (the other child, a flipped sign, the wrong variable). Anything equal to the right answer, also as a Boolean function, is dropped.
+- Two settings for `kinds`: `solve` and `core`.
+- Text from files is judged harder: no statement about the page or the class, no half sentences, no names that say nothing, one entry per term over all files, and a sentence that starts with "Output is ..." gets its topic in front.
+- Slides that build up: a line that appears later, indented under an earlier one, stays under that one. Before this, the meaning of one term could land on another.
+- PDFs printed with several slides on a sheet are cut apart (`findSheet`, `cutSheet` in `js/pdflines.js`).
+- Coverage: a file's chapter name (`topic.unit`) counts. Chapter names win over file numbers, because files are often numbered differently from the announcement; a name after the number ("Chapter 6 (Roots)") is used when the numbers do not already contain it.
+- The announcement's exam format sets the mock exam.
+- Still better by hand: essays with model answers, hints about one teacher, classmates' questions, and pictures for theory. The copy-a-prompt way can add those.

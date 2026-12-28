@@ -61,7 +61,8 @@ function predict(list, seedBase) {
 
 export function render(el, pack) {
   const lists = [];
-  pack.topics.forEach((t) => t.steps.forEach((l, k) => lists.push({ t, l, key: t.id + ':' + k })));
+  const skip = new Set(pack.settings?.hidden || []);
+  pack.topics.filter((t) => !skip.has(t.id)).forEach((t) => t.steps.forEach((l, k) => lists.push({ t, l, key: t.id + ':' + k })));
   el.replaceChildren(...lists.map(({ t, l, key }) => {
     let mode = 'walk';
     const body = h('div', {});

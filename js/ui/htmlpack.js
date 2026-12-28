@@ -3,6 +3,7 @@
 // iskorrect's storage or the rest of the page.
 import { h, toast } from './util.js';
 import { download } from '../share.js';
+import { setTop, iconButton } from './chrome.js';
 
 const INDEX = 'iskorrect:html';
 const BODY = 'iskorrect:html:';
@@ -37,18 +38,15 @@ export function render(el, id) {
   const meta = htmlStore.list().find((x) => x.id === id);
   const html = htmlStore.get(id);
   if (!meta || html == null) {
-    el.replaceChildren(h('div', { class: 'screen' }, h('div', { class: 'card empty' }, h('h2', {}, 'Reviewer not found'), h('a', { class: 'btn primary', href: '#/' }, 'Back to library'))));
+    el.replaceChildren(h('div', { class: 'screen' }, h('div', { class: 'card empty' }, h('h2', {}, 'Reviewer not found'), h('a', { class: 'btn primary', href: '#/' }, 'Go home'))));
     return;
   }
   // allow-scripts without allow-same-origin: the page runs, but in its own
   // locked-down origin, so it cannot read iskorrect's data.
   const frame = h('iframe', { class: 'html-frame', title: meta.title, sandbox: 'allow-scripts allow-modals allow-popups allow-forms', referrerpolicy: 'no-referrer' });
   frame.srcdoc = html;
+  setTop({ title: meta.title, back: '#/', actions: [iconButton('download', 'Save as a file', { onclick: () => download(meta.file || meta.title + '.html', html, 'text/html') })] });
   el.replaceChildren(h('div', { class: 'screen html-screen' },
-    h('div', { class: 'head' }, h('div', {}, h('h1', {}, meta.title), h('div', { class: 'muted small' }, 'HTML reviewer · opens offline')),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn small', type: 'button', onclick: () => download(meta.file || meta.title + '.html', html, 'text/html') }, 'Download'),
-        h('a', { class: 'btn small', href: '#/' }, 'Library'))),
     frame));
 }
 

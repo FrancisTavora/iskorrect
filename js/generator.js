@@ -230,12 +230,17 @@ function trap(text, answer) {
 // "Exam: 20 true or false, 15 multiple choice, 5 identification"
 export function parseFormat(text) {
   const out = [];
-  const re = /(\d+)\s*(?:items?\s*(?:of\s*)?)?(t\/?f|true[\s-]*(?:or|\/)?[\s-]*false|tf|mcq?|multiple[\s-]*choice|id|identification|fill[\s-]*in(?:[\s-]*the[\s-]*blanks?)?|order(?:ing)?|sequenc\w*)/gi;
+  const re = /(\d+)\s*(?:-?\s*items?\s*(?:of\s*)?)?(t\/?f|true[\s-]*(?:or|\/)?[\s-]*false|tf|mcq?|multiple[\s-]*choice|id|identification|fill[\s-]*in(?:[\s-]*the[\s-]*blanks?)?|order(?:ing)?|sequenc\w*)/gi;
   let m;
   while ((m = re.exec(text))) {
     const k = m[2].toLowerCase();
     const type = /^t|true/.test(k) ? 'tf' : /^m/.test(k) ? 'mc' : /^(id|fill)/.test(k) ? 'id' : 'order';
     out.push({ type, count: parseInt(m[1], 10) });
+  }
+  // "Multiple choice (15 items)", "Identification: 10 items"
+  if (!out.length) {
+    const back = /(true[\s-]*or[\s-]*false|multiple[\s-]*choice|identification|fill in the blanks?|ordering)\s*(?:test|questions?)?\s*[:(–—-]\s*(\d{1,3})\s*(?:items?|questions?|numbers?|nos?\b)/gi;
+    while ((m = back.exec(text))) out.push({ type: /^t/i.test(m[1]) ? 'tf' : /^m/i.test(m[1]) ? 'mc' : /^o/i.test(m[1]) ? 'order' : 'id', count: +m[2] });
   }
   return out;
 }

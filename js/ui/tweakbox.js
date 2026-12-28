@@ -80,7 +80,7 @@ export function render(el, pack, ctx) {
   }
 
   el.replaceChildren(h('form', { class: 'card tweak', onsubmit: apply },
-    h('label', { for: 'tweak-input', class: 'tweak-label' }, 'Tweak this reviewer'),
+    h('label', { for: 'tweak-input', class: 'tweak-label' }, 'Just say what you want'),
     h('div', { class: 'tweak-row' }, input, h('button', { class: 'btn primary small', type: 'submit' }, 'Apply')),
     msg, chips));
   showChips();

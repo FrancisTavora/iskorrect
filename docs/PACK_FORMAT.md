@@ -49,6 +49,7 @@ Any pack, including one a chatbot wrote, goes through `normalizePack()` before u
 ```
 
 - `pages` (optional): where the topic came from, for example `"Sorting.pdf, slides 40–72"`.
+- `unit` (optional): the chapter the file says it belongs to, for example `"Chapter 7: Rocks"`. Used to match what an exam covers.
 - `tldrAuto: true` means the generator guessed the TL;DR from the first fact, so the UI can mark it.
 - `steps`: each list has at least 2 items, in the right order.
 
@@ -88,6 +89,8 @@ Every question also has `id`, `topic` (topic id), `prompt`, `why` and `source`: 
 ```
 
 - `types`: weights from 0 to 10. 0 turns a type off for practice. 2 asks for twice as many.
+- `kinds`: weights for what is asked about: `term`, `fact`, `list`, `steps`, `trap`, `solve` (computed problems), `core` (textbook basics). 0 leaves it out, 3 asks more. Missing means 1.
+- `choices`: options in a multiple choice question, 3, 4 or 5. 0 follows the difficulty.
 - `difficulty`: `easy` (3 options, far-off distractors, hints on typed answers, short ordering lists), `normal`, or `hard` (closest-looking distractors, more of a fact blanked, full ordering lists).
 - `focus`: topic ids that show up twice as often. Empty means use `pack.focus`.
 - `hidden`: topic ids left out of quizzes.
@@ -118,9 +121,10 @@ Use `normalizeSettings()` after changing settings; it clamps every value.
 ```
 
 - `type` decides the input. `order` questions have `options` (shuffled), `items` (right order) and `answer` (option indexes in the right order). `id` questions have `answer` as a list of accepted answers.
-- `kind` says where it came from: `term`, `def`, `fact`, `fill` (fill-in-the-blank: the prompt has `_____`), `trap`, `steps`, `next-step`, `authored`.
+- `kind` says where it came from: `term`, `def`, `fact`, `fill` (fill-in-the-blank: the prompt has `_____`), `trap`, `steps`, `next-step`, `solve`, `core`, `authored`.
 - `hint`: only on easy typed answers, for example `Starts with "S", 6 letters`.
 - `why`: the simple explanation for "Review your mistakes".
+- `see` (on `solve` questions): `{ tool, input }`, the tool that shows the answer step by step.
 - `ref`: what to draw for "See it": `{kind: 'term', term}`, `{kind: 'fact', fact}`, `{kind: 'trap', trap: index}`, `{kind: 'steps', list: index, from, to, highlight?}`, `{kind: 'question', question: id}`. All have `topic`.
 - `source`: `generated`, or the authored question's `author` / `classmate` / `ai`.
 

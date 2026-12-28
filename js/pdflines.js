@@ -9,16 +9,122 @@
 // opts.signal stops the reading early (throws an AbortError).
 export async function pdfToPages(doc, { onPage, signal } = {}) {
   const pages = [];
+  // Several slides printed on one sheet are told apart by comparing a few
+  // sheets, so the first ones wait here until that is known.
+  let grid;
+  let held = [];
+  const push = (p) => {
+    for (const part of grid ? cutSheet(p, grid) : [p]) pages.push({ ...part, lines: pageLines(part.items, part.width, part.height), items: undefined });
+  };
+  const settle = () => {
+    grid = findSheet(held);
+    held.forEach(push);
+    held = [];
+  };
   for (let n = 1; n <= doc.numPages; n++) {
     if (signal?.aborted) throw signal.reason;
     const page = await doc.getPage(n);
     const vp = page.getViewport({ scale: 1 });
     const tc = await page.getTextContent();
-    pages.push({ n, width: vp.width, height: vp.height, lines: pageLines(tc.items, vp.width, vp.height) });
+    const p = { n, width: vp.width, height: vp.height, items: tc.items };
+    if (grid === undefined) { held.push(p); if (held.length === 8) settle(); } else push(p);
     page.cleanup(); // a 1,000-page file must not pile up in memory
     if (onPage) await onPage(n, doc.numPages);
   }
+  if (grid === undefined) settle();
   return pages;
+}
+
+// ---------------------------------------------------------------- handout prints
+
+// "Handouts, 4 slides per page": every sheet holds a grid of small slides. The
+// same words (a running title) or counting slide numbers then sit at one fixed
+// distance from each other. Returns { dx, dy, cols, rows } or null.
+export function findSheet(sheets) {
+  const votes = { x: new Map(), y: new Map() };
+  const used = sheets.map((p) => ({ ...p, its: p.items.filter((it) => it.str && it.str.trim()).map((it) => ({ s: it.str.trim(), x: it.transform[4], x2: it.transform[4] + (it.width || 0), y: p.height - it.transform[5], size: Math.hypot(it.transform[2], it.transform[3]) })) })).filter((p) => p.its.length);
+  for (const p of used) {
+    const seen = { x: new Set(), y: new Set() };
+    const by = new Map();
+    for (const it of p.its) { const k = it.s + '|' + Math.round(it.size); if (!by.has(k)) by.set(k, []); by.get(k).push(it); }
+    const near = (axis, d) => { if (d > p[axis === 'x' ? 'width' : 'height'] * 0.2) seen[axis].add(Math.round(d)); };
+    for (const list of by.values()) {
+      if (list.length < 2 || list.length > 16 || !/\p{L}{4}/u.test(list[0].s)) continue;
+      for (const a of list) for (const b of list) {
+        if (Math.abs(a.y - b.y) < 2 && b.x > a.x) near('x', b.x - a.x);
+        if (Math.abs(a.x - b.x) < 2 && b.y > a.y) near('y', b.y - a.y);
+      }
+    }
+    // slide numbers: 1 2 across, 3 4 below
+    const nums = p.its.filter((it) => /^\d{1,3}$/.test(it.s)).slice(0, 60);
+    for (const a of nums) for (const b of nums) {
+      const step = +b.s - +a.s;
+      if (step === 1 && Math.abs(a.y - b.y) < 2 && b.x2 > a.x2) near('x', b.x2 - a.x2);
+      if (step >= 1 && step <= 4 && Math.abs(a.x2 - b.x2) < 2 && b.y > a.y) near('y', b.y - a.y);
+    }
+    for (const axis of ['x', 'y']) for (const d of seen[axis]) votes[axis].set(d, (votes[axis].get(d) || 0) + 1);
+  }
+  if (!used.length) return null;
+  const pick = (axis) => {
+    let best = 0;
+    let n = 0;
+    // neighbours count together (rounding), and the shortest distance wins a tie
+    for (const d of [...votes[axis].keys()].sort((a, b) => a - b)) {
+      const v = [-1, 0, 1].reduce((a, k) => a + (votes[axis].get(d + k) || 0), 0);
+      if (v > n * 1.2) { best = d; n = v; }
+    }
+    return n >= Math.max(2, used.length * 0.5) || used.length === 1 && n ? best : 0;
+  };
+  const { width, height } = used[0];
+  const dx = pick('x');
+  const dy = pick('y');
+  const cols = dx ? Math.max(1, Math.round(width / dx)) : 1;
+  const rows = dy ? Math.max(1, Math.round(height / dy)) : 1;
+  if (cols * rows < 2 || cols > 4 || rows > 5) return null;
+  const grid = { dx: dx || width, dy: dy || height, cols, rows };
+  // a slide never runs over its own edge; a table with repeated words does
+  let all = 0;
+  let cross = 0;
+  for (const p of used) for (const it of p.its) { all++; if (cellOf(it.x + 2, it.y, p, grid).c !== cellOf(it.x2 - 2, it.y, p, grid).c) cross++; }
+  if (cross / all >= 0.02) return null;
+  // The white space around each small slide is not part of it.
+  const X = [], Y = [];
+  for (const p of used) for (const it of p.its) {
+    const { c, r } = cellOf(it.x + 2, it.y, p, grid);
+    const left = (p.width - grid.dx * cols) / 2 + grid.dx * c;
+    X.push(it.x - left, it.x2 - left);
+    Y.push(it.y - it.size - ((p.height - grid.dy * rows) / 2 + grid.dy * r), it.y - ((p.height - grid.dy * rows) / 2 + grid.dy * r));
+  }
+  const span = (a, max) => { const lo = Math.max(0, Math.min(...a) - max * 0.03); return [lo, Math.min(max, Math.max(...a) + max * 0.03) - lo]; };
+  [grid.x, grid.w] = span(X, grid.dx);
+  [grid.y, grid.h] = span(Y, grid.dy);
+  return grid;
+}
+
+// The grid sits in the middle of the sheet.
+function cellOf(x, y, p, g) {
+  const at = (v, size, d, n) => Math.min(n - 1, Math.max(0, Math.floor((v - (size - d * n) / 2) / d)));
+  return { c: at(x, p.width, g.dx, g.cols), r: at(y, p.height, g.dy, g.rows) };
+}
+
+// One sheet as separate slides, left to right and down. `box` is where each one
+// sits on the sheet, for the picture reader.
+export function cutSheet(p, g) {
+  const cells = Array.from({ length: g.cols * g.rows }, (_, k) => {
+    return { n: p.n, width: g.w, height: g.h, box: { x: (p.width - g.dx * g.cols) / 2 + g.dx * (k % g.cols) + g.x, y: (p.height - g.dy * g.rows) / 2 + g.dy * Math.floor(k / g.cols) + g.y, w: g.w, h: g.h }, items: [] };
+  });
+  for (const it of p.items) {
+    if (!it.str || !it.str.trim()) continue;
+    const y = p.height - it.transform[5];
+    const { c, r } = cellOf(it.transform[4] + 2, y, p, g);
+    const cell = cells[r * g.cols + c];
+    const t = [...it.transform];
+    t[4] -= cell.box.x;
+    t[5] = cell.height - (y - cell.box.y);
+    cell.items.push({ ...it, transform: t });
+  }
+  while (cells.length > 1 && !cells[cells.length - 1].items.length) cells.pop(); // the last sheet is not full
+  return cells;
 }
 
 // Lines of one page in reading order, two-column pages included.
@@ -69,7 +175,15 @@ function enough(parts) {
 
 // PowerPoint equations use special "math italic" letters, and some fonts join
 // "fi" into one character. Plain letters are searchable and quizzable.
+// Word's equation font often comes out of a PDF as Oriya and Tamil letters: the
+// digits, + − = and a to z sit there one after another.
+const EQ = [[0x0b34, '0123456789+−='], [0x0b94, 'abcdefghijklmnopqrstuvwxyz']];
+const eqChar = (c) => { const n = c.codePointAt(0); for (const [from, to] of EQ) if (n >= from && n < from + to.length) return to[n - from]; return c; };
+// A file really written in Tamil or Odia has whole words of them.
+const realWord = /[\u0B00-\u0B7F]{5}|[\u0B80-\u0BFF]{5}/;
+
 export function plainChars(s) {
+  if (/[\u0B34-\u0BAD]/.test(s) && !realWord.test(s)) s = s.replace(/[\u0B34-\u0BAD]/g, eqChar);
   return s
     .replace(/[\u{1D400}-\u{1D7FF}\uFB00-\uFB06]/gu, (c) => c.normalize('NFKC'))
     .replace(/[\uF0A7\uF0B7\uF0D8\uF0FC\uF076\uF0A8]/g, '•')

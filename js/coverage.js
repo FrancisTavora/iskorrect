@@ -16,6 +16,8 @@ const COVER = /\b(?:coverage|covers?|covered|covering|scope|pointers?|topics?|in
 const OUT = /\b(?:except(?:\s+for)?|excluding|excluded?|not\s+(?:included|covered|part)|hindi\s+(?:kasama|kasali)|without|wala(?:ng)?|skip)\b/i;
 // Buttons, names of screens and dates around a post in Google Classroom.
 const CHROME = /^(?:stream|classwork|people|grades?|to-?do|add (?:class )?comment.*|class comments?|\d+ (?:class )?comments?|posted.*|edited.*|announcements?|assigned|turned in|missing|due .*|no due date|google classroom|your work|view (?:instructions|details)|reply|share|instructions|student work|\d{1,2}:\d{2}.*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}(?:,? \d{4})?(?: \(edited.*)?)$/i;
+// How the exam is given, not what it is about: "Exam Type: 15-item Multiple Choice and 1 Word Problem".
+const HOW = /\b(?:(?:exam|test|quiz)\s+)?(?:types?|format|parts)\s*(?:of (?:the )?(?:exam|test|quiz))?\s*:\s*(?=[^\n]*(?:\d|multiple|true|identif|essay|problem))[^\n]*/gi;
 const FILLER = new Set('a an the of and or in on at for to from with by our your this that these those is are will be exam exams quiz long midterm midterms final finals test covers cover coverage covered topic topics lesson lessons discussion discussed discuss everything all lahat ng mga ang yung sa na at class cmsc part parts po opo guys everyone hi hello please only including include includes included about lecture lectures slide slides pdf file files up till here'.split(' '));
 
 const flat = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}.]+/gu, ' ').replace(/\.(?!\d)/g, ' ').replace(/\s+/g, ' ').trim();
@@ -25,7 +27,7 @@ const keys = (s) => flat(s).split(' ').filter((w) => w && !FILLER.has(w)).map(st
 // ---------------------------------------------------------------- reading
 
 export function readCoverage(textIn) {
-  const lines = String(textIn || '').replace(/\r/g, '').replace(/\bfrom\s+here\s+(?:up\s+)?to\s+here\b/gi, '').split('\n').map((l) => l.trim()).filter((l) => l && !CHROME.test(l));
+  const lines = String(textIn || '').replace(/\r/g, '').replace(/\bfrom\s+here\s+(?:up\s+)?to\s+here\b/gi, '').replace(HOW, '\n').split('\n').map((l) => l.trim()).filter((l) => l && !CHROME.test(l));
   // Rejoin lines the screen wrapped, but keep bullets and short lines apart.
   const paras = [];
   for (const l of lines) {
@@ -59,7 +61,7 @@ export function readCoverage(textIn) {
 }
 
 const trim = (s) => s.replace(/^[\s:,.;"“”'()-]+|[\s:,.;!"“”'()-]+$/g, '').replace(/\b(?:is|are|will be|ay)$/i, '').trim();
-const splitList = (s) => s.split(/\s*(?:,|;|\band\b|\bat\b(?= [A-Z])|&|\n)\s*/).map(trim).filter((x) => x && !/^(?:that|those|which|it|etc|good luck.*|thank.*)$/i.test(x));
+const splitList = (s) => s.replace(/\(|\)/g, ',').split(/\s*(?:,|;|\band\b|\bat\b(?= [A-Z])|&|\n)\s*/).map(trim).filter((x) => x && !/^(?:that|those|which|it|etc|good luck.*|thank.*)$/i.test(x));
 
 function readClause(text, out, not, sure) {
   let s = trim(text);
@@ -71,13 +73,18 @@ function readClause(text, out, not, sure) {
   const re = new RegExp('\\b' + UNIT + '\\s*#?\\s*(' + NUM + '(?:\\s*(?:,|&|and|at|' + TO + ')\\s*(?:' + UNIT + '\\s*#?\\s*)?' + NUM + ')*)(?![\\d%])', 'ig');
   const hits = [...s.matchAll(re)].filter((h) => !/^(?:slides?|numbers?|nos?)/i.test(h[0]));
   for (const h of hits) {
+    // "Chapter 6 (Roots of Equations)": the name says more than the number,
+    // because everyone numbers their files differently.
+    const after = s.slice(s.indexOf(h[0]) + h[0].length);
+    const n = after.match(/^\s*\(([^()]{3,80})\)/) || after.match(/^\s*\(([^()]{3,80})$/) || after.match(/^\s*[:–—-]\s*([^,;:()]{3,80}?)\s*(?=$|\(|;|,?\s*(?:and|&)\s+(?:chapter|module|unit|lesson))/i);
+    const name = n && keys(n[1]).length ? trim(n[1]) : '';
     const body = h[1].replace(new RegExp(UNIT + '\\s*#?\\s*', 'ig'), '');
     for (const part of body.split(/\s*(?:,|&|\band\b|\bat\b)\s*/i)) {
       const r = part.match(new RegExp('^(' + NUM + ')\\s*' + TO + '\\s*(' + NUM + ')$', 'i'));
-      if (r) add({ kind: 'numbers', from: r[1], to: r[2], text: h[0].trim() });
-      else if (new RegExp('^' + NUM + '$').test(part)) add({ kind: 'numbers', from: part, to: part, text: h[0].trim() });
+      if (r) add({ kind: 'numbers', from: r[1], to: r[2], name, text: h[0].trim() + (name ? ' (' + name + ')' : '') });
+      else if (new RegExp('^' + NUM + '$').test(part)) add({ kind: 'numbers', from: part, to: part, name, text: h[0].trim() + (name ? ' (' + name + ')' : '') });
     }
-    s = s.replace(h[0], ' ');
+    s = s.replace(name ? h[0] + n[0] : h[0], ' ');
   }
   if (hits.length) { s = trim(s); if (keys(s).length < 1 || !/[,:]/.test(text)) return; }
 
@@ -145,8 +152,12 @@ const within = (n, a, b) => {
 };
 
 export function matchCoverage(text, topics) {
-  const rows = topics.map((t, i) => ({ i, id: t.id, title: t.title, file: fileOf(t), tk: keys(t.title), fk: keys(fileOf(t).replace(/^\W*[\d.]+\W*/, '')) }));
+  const rows = topics.map((t, i) => ({ i, id: t.id, title: t.title, file: fileOf(t), tk: keys(t.title), fk: keys(fileOf(t).replace(/^\W*[\d.]+\W*/, '')), unit: t.unit || '' }));
   for (const r of rows) r.num = numberOf(r.file) || numberOf(r.title);
+  // "7.1" and "Handout 07" belong together: what one says about its chapter holds for the other.
+  const family = new Map();
+  for (const r of rows) if (r.unit && numberOf(r.file)) { const n = numberOf(r.file)[0]; family.set(n, family.has(n) && family.get(n) !== r.unit ? '' : r.unit); }
+  for (const r of rows) { if (!r.unit && numberOf(r.file)) r.unit = family.get(numberOf(r.file)[0]) || ''; r.chap = r.unit && /^chapter \d/i.test(r.unit) ? numberOf(r.unit) : null; r.uk = keys(r.unit.replace(/^chapter \d+:?/i, '')); }
   // A numbered file name covers all its topics; a numbered title runs until the next one.
   let run = null;
   for (const r of rows) { const own = numberOf(r.title); if (/^\s*(?:chapter|module|lesson|unit|week)\b/i.test(r.title) && own) run = { num: own, file: r.file }; if (run && run.file === r.file && !numberOf(r.file)) r.num = own && own.length > 1 ? own : run.num; }
@@ -155,12 +166,14 @@ export function matchCoverage(text, topics) {
     const want = keys(name);
     let top = 0;
     const s = rows.map((r) => {
-      const v = Math.max(score(want, r.tk), score(want, r.fk) * 0.98);
+      const v = Math.max(score(want, r.tk), score(want, r.fk) * 0.98, score(want, r.uk) * 0.98);
       if (v > top) top = v;
       return v;
     });
     if (top < 0.6) return [];
-    return rows.filter((r) => s[r.i] >= top - 0.021).map((r) => r.i);
+    // Not one topic's exact name, but it fits a whole file or chapter: take that too.
+    const wide = (r) => top < 0.97 && Math.max(score(want, r.fk), score(want, r.uk)) >= 0.8;
+    return rows.filter((r) => s[r.i] >= top - 0.021 || wide(r)).map((r) => r.i);
   };
 
   const yes = new Set();
@@ -178,7 +191,14 @@ export function matchCoverage(text, topics) {
   for (const c of said) {
     if (c.kind === 'numbers') {
       const [a, b] = [nums(c.from), nums(c.to)];
-      take(c, rows.filter((r) => r.num && within(r.num, a, b)).map((r) => r.i));
+      const named = c.name ? best(c.name) : [];
+      // Chapter names win over file numbers, except for a chapter no name mentions.
+      const has = new Set(/^ch/i.test(c.text) ? rows.flatMap((r) => (r.chap ? [r.chap[0]] : [])) : []);
+      const byNumber = rows.filter((r) => (r.chap && within(r.chap, a, b) && has.size) || (r.num && within(r.num, a, b) && !(has.has(r.num[0]) && r.chap))).map((r) => r.i);
+      // "Chapters 5 and 6 – Circuits": a name shared by several chapters, or one
+      // that only picks topics the numbers already have, narrows nothing.
+      const several = said.filter((x) => x.kind === 'numbers' && x.name && x.name === c.name && x.text === c.text).length > 1 || c.from !== c.to;
+      take(c, named.length && !(byNumber.length && (several || named.every((i) => byNumber.includes(i)))) ? named : byNumber);
     } else if (c.kind === 'topic') take(c, best(c.name));
     else {
       const from = c.from ? best(c.from) : [0];

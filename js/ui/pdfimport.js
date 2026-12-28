@@ -75,8 +75,8 @@ export async function readPdf(file, { onStep = () => {}, stop, cancel } = {}) {
       let lines;
       try {
         const scale = Math.min(4, (p.width > p.height ? 1400 : 1900) / Math.max(p.width, p.height));
-        const canvas = await renderPage(doc, p.n, scale);
-        lines = await ocrLines(canvas, scale);
+        const sheet = await renderPage(doc, p.n, scale);
+        lines = await ocrLines(p.box ? cutOut(sheet, p.box, scale) : sheet, scale);
       } catch (e) {
         if (/picture reader/.test(e.message)) { if (pages.length === todo.length) throw e; unread = todo.length - k; onStep({ text: e.message }); break; }
         continue; // one broken page must not lose the rest
@@ -130,6 +130,15 @@ async function renderPage(doc, n, scale) {
   page.cleanup();
   lastPage = { doc, n, scale, canvas };
   return canvas;
+}
+
+// One slide of a sheet that holds several.
+function cutOut(sheet, box, scale) {
+  const c = document.createElement('canvas');
+  c.width = Math.round(box.w * scale);
+  c.height = Math.round(box.h * scale);
+  c.getContext('2d').drawImage(sheet, box.x * scale, box.y * scale, c.width, c.height, 0, 0, c.width, c.height);
+  return c;
 }
 
 async function cropFigure(doc, fig) {

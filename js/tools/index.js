@@ -3,49 +3,12 @@
 // render(el, input, opts) builds the tool inside el. opts.compact hides help text.
 import { h } from '../ui/util.js';
 import * as L from './logic.js';
+import { field, text, out, stepperBox, predictToggle, guessBox } from './parts.js';
+import { TRACERS } from './tracers.js';
 import { esc, networkFig, table, kmapFig, detectorFig } from './draw.js';
 
-const out = () => h('div', { class: 'tool-out', 'aria-live': 'polite' });
 const err = (e) => `<p class="error">${esc(e.message || e)}</p>`;
-const field = (label, input) => h('label', { class: 'tool-field' }, h('span', {}, label), input);
-const text = (value, attrs = {}) => { const i = h('input', { type: 'text', autocomplete: 'off', spellcheck: 'false', ...attrs }); i.value = value ?? ''; return i; };
 const parseList = (s) => String(s || '').split(/[\s,]+/).filter(Boolean).map(Number);
-
-// Back / Next / Jump to end over a list of frames; draw(i) returns HTML.
-function stepperBox(count, draw, { predict } = {}) {
-  let i = 0;
-  const view = h('div', {});
-  const box = h('div', { class: 'tool-steps' }, view);
-  const paint = () => {
-    view.innerHTML = draw(i);
-    const nav = h('div', { class: 'row stepnav' },
-      h('button', { class: 'btn small', type: 'button', disabled: i === 0 ? '' : null, onclick: () => { i--; paint(); } }, '← Back'),
-      h('span', { class: 'muted small' }, i + ' / ' + count),
-      h('button', { class: 'btn small primary', type: 'button', disabled: i >= count ? '' : null, onclick: () => { i++; paint(); } }, 'Next →'),
-      h('button', { class: 'btn small', type: 'button', disabled: i >= count ? '' : null, onclick: () => { i = count; paint(); } }, 'Jump to end'));
-    view.append(nav);
-    if (predict && predict.on() && i < count) view.append(predict.ask(i, () => { i++; paint(); }));
-  };
-  paint();
-  return box;
-}
-
-function predictToggle(onChange) {
-  const cb = h('input', { type: 'checkbox', onchange: onChange });
-  return { el: h('label', { class: 'tool-check' }, cb, ' Predict mode: guess each next state first'), on: () => cb.checked };
-}
-
-function guessBox(label, right, next) {
-  const inp = h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'off', class: 'tool-guess', 'aria-label': label });
-  const fb = h('span', { role: 'status' });
-  const check = () => {
-    const ok = inp.value.trim() === right;
-    fb.className = ok ? 'ok' : 'bad';
-    fb.textContent = ok ? ' Right!' : ` Not quite: it's ${right}.`;
-    if (ok) setTimeout(next, 700);
-  };
-  return h('div', { class: 'pred' }, h('span', {}, label + ' '), inp, h('button', { class: 'btn small', type: 'button', onclick: check }, 'Check'), fb);
-}
 
 export const TOOLS = {
   resistor: {
@@ -209,6 +172,8 @@ export const TOOLS = {
       run();
     },
   },
+
+  ...TRACERS,
 };
 
 function parseBaseString(s) {

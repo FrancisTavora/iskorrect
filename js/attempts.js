@@ -5,7 +5,7 @@ export const MAX_ATTEMPTS = 30;
 export function makeAttempt(result, meta, now = new Date()) {
   return {
     at: now.toISOString(),
-    mode: meta.mode, // 'practice' | 'mock' | 'focus'
+    mode: meta.mode, // a key of MODE_LABEL
     feedback: meta.feedback || 'end',
     seconds: Math.max(0, Math.round(meta.seconds || 0)),
     correct: result.correct,
@@ -28,7 +28,7 @@ export function fmtTime(sec) {
   return m + ':' + String(s).padStart(2, '0');
 }
 
-export const MODE_LABEL = { practice: 'Practice', mock: 'Mock exam', focus: 'Focus mock' };
+export const MODE_LABEL = { practice: 'Practice', mock: 'Mock exam', focus: 'Focus mock', quick: 'Quick quiz', topic: 'Topic quiz', missed: 'Fix your mistakes' };
 
 // What "See it" should show for a mistake. Returns a plain description the UI draws:
 //  { kind: 'steps', title, items, highlight: [indexes] }  step list with the right step(s) marked

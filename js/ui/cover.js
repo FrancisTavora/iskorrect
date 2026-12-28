@@ -2,8 +2,11 @@
 // example a Google Classroom post) and only those topics are quizzed. What was
 // understood is always shown and can be corrected by hand.
 import { store } from '../store.js';
+import { parseFormat } from '../generator.js';
+import { QUESTION_TYPES } from '../schema.js';
 import { matchCoverage } from '../coverage.js';
 import { h, toast } from './util.js';
+import { setTop } from './chrome.js';
 
 const fileOf = (t) => (t.pages || '').replace(/,\s*(?:slides?|pages?)\s[\d–-]+$/, '');
 const whereOf = (t) => (t.pages || '').match(/((?:slides?|pages?)\s[\d–-]+)$/)?.[1] || '';
@@ -52,6 +55,8 @@ export function coverPanel(state, { onChange = () => {} } = {}) {
         state.off = new Set();
         said.append(h('p', {}, 'I could not find a topic in that, so everything is still included. Tick the topics yourself below.'));
       }
+      const fmt = parseFormat(ta.value);
+      if (fmt.length) said.append(h('p', {}, h('b', {}, 'Your mock exam will have: '), fmt.map((f) => f.count + ' ' + QUESTION_TYPES[f.type].toLowerCase()).join(', ') + '.'));
       if (r.missing.length) said.append(h('p', { class: 'error' }, 'Not in your files: ' + r.missing.join(', ') + '.'));
     } else if (!ta.value.trim()) state.off = new Set();
     drawPicks(!!ta.value.trim());
@@ -87,7 +92,7 @@ export function coverPanel(state, { onChange = () => {} } = {}) {
 
   box.append(
     h('p', { class: 'muted small' }, 'Add a screenshot of the post (like in Google Classroom) or type it. Topics outside it are left out of quizzes. You can change it anytime.'),
-    ta, h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => pic.click() }, '📷 Add screenshot')), pic, busy, said, picks);
+    ta, h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => pic.click() }, 'Add a screenshot')), pic, busy, said, picks);
   return {
     el: box,
     useText,
@@ -101,7 +106,9 @@ export function coverPanel(state, { onChange = () => {} } = {}) {
 export function applyCover(pack, state) {
   const hidden = pack.topics.filter((t) => state.off.has(topicKey(t))).map((t) => t.id);
   const every = hidden.length >= pack.topics.length; // nothing ticked: same as no choice
-  return { ...pack, coverage: (state.text || '').trim(), settings: { ...pack.settings, hidden: every ? [] : hidden } };
+  const format = parseFormat(state.text || '');
+  const exam = format.length ? { ...pack.exam, format } : pack.exam;
+  return { ...pack, exam, coverage: (state.text || '').trim(), settings: { ...pack.settings, hidden: every ? [] : hidden } };
 }
 
 // Screen for a saved reviewer: #/cover/<id>
@@ -112,8 +119,9 @@ export function render(el, id) {
   const state = { text: pack.coverage || '', off: new Set(pack.topics.filter((t) => hidden.has(t.id)).map(topicKey)) };
   const panel = coverPanel(state);
   panel.setTopics(pack.topics, true);
+  setTop({ title: pack.title, back: '#/r/' + encodeURIComponent(id) });
   el.replaceChildren(h('div', { class: 'screen' },
-    h('h1', {}, 'What’s covered in "' + pack.title + '"'),
+    h('h1', {}, 'What does the exam cover?'),
     h('div', { class: 'card' }, panel.el,
       h('div', { class: 'row', style: 'margin-top:14px' },
         h('button', { class: 'btn primary', type: 'button', onclick: async () => {
