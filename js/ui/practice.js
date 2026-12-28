@@ -242,7 +242,7 @@ export function renderQuiz(el, pack, ctx) {
     const body = h('div', { class: 'card pq-q' },
       sec && h('div', { class: 'pq-sec' }, sec),
       h('h2', { class: 'pq-prompt' }, q.prompt),
-      q.code && h('div', { class: 'rich' }, h('pre', {}, h('code', {}, q.code))),
+      q.code && h('div', { class: 'rich pq-code' }, h('pre', {}, h('code', {}, q.code))),
       q.source === 'classmate' && h('div', { class: 'muted small' }, 'Recalled by classmates'),
       answerUi(q, answers, isLocked, showFb, lock, draw, saveSoon));
     if (showFb) {
