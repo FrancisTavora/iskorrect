@@ -1,4 +1,4 @@
-// Create screen: any study file or notes (tier 1, no AI) or a free chatbot (tier 2).
+// Create screen: any study file or notes (the normal way), or a chatbot's reply (optional).
 import { notesToPack } from '../generator.js';
 import { normalizePack, extractJson, uid } from '../schema.js';
 import { buildPrompt } from '../prompt.js';
@@ -6,7 +6,7 @@ import { store } from '../store.js';
 import { h, toast, copyText } from './util.js';
 import { icon } from './icons.js';
 import { setTop, iconButton } from './chrome.js';
-import { isReviewerFile, importReviewerFile } from './library.js';
+import { isReviewerFile, importReviewerFile, isFull } from './library.js';
 import { analyzeText, packFromDocs, addDocs } from '../docparse.js';
 import { ACCEPT, readStudyFile, analyzeEntry } from './readfile.js';
 import { coverPanel, applyCover } from './cover.js';
@@ -44,7 +44,7 @@ export function render(el, opts = {}) {
     }
     store.keep();
     kept = null;
-    toast(addTo ? 'Added' : 'Your reviewer is ready');
+    if (addTo) toast('Added'); // a new one opens on its own page, which says enough
     location.hash = '#/r/' + encodeURIComponent(pack.id);
     return true;
   };
@@ -84,8 +84,8 @@ export function render(el, opts = {}) {
       optionsPanel(quiz).el);
     const after = h('div', { hidden: true }); // shown once there is something to make a reviewer from
     const start = h('div', { class: 'new-other' },
-      h('a', { class: 'card linkrow', href: '#/new/chatbot' }, icon('chat'), h('span', {}, h('b', {}, 'Use a free chatbot instead'), h('span', { class: 'muted small' }, 'Richer lessons. Copy a prompt, paste the reply back.')), icon('next', 18)),
-      h('p', { class: 'muted small' }, 'Got a reviewer from a classmate? Choose that file above and it opens right away.'));
+      h('p', { class: 'muted small' }, 'Got a reviewer from a classmate? Choose that file above and it opens right away.'),
+      h('p', { class: 'muted small' }, 'Optional: ', h('a', { href: '#/new/chatbot' }, 'write the lessons with a chatbot'), '.'));
     const reset = h('button', { class: 'linkish small', type: 'button', onclick: () => { if (confirm('Remove these files and notes?')) { kept = null; render(el, opts); } } }, 'Start over');
     // Only what matters now is on screen.
     function sync() {
@@ -174,7 +174,7 @@ export function render(el, opts = {}) {
             if (isReviewerFile(f.name, text)) {
               if (addTo) throw new Error(f.name + ' is a reviewer already. Open it from New instead.');
               let to;
-              try { to = await importReviewerFile(f.name, text); } catch { throw new Error(f.name + ' is not a reviewer file I can open.'); }
+              try { to = await importReviewerFile(f.name, text); } catch (x) { throw new Error(isFull(x) ? 'There is no room on this device for ' + f.name + '.' : f.name + ' is not a reviewer file I can open.'); }
               toast('Added to your reviewers');
               opened = to;
               continue;

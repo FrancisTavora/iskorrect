@@ -16,7 +16,7 @@ export function render(el, pack, ctx) {
   const others = Object.keys(TOOLS).filter((k) => !mine.some((t) => t.tool === k));
   const kids = [h('p', { class: 'muted small' }, 'Type your own input and see every step. Each tool starts on an example.')];
   for (const t of mine) kids.push(toolCard(t));
-  if (!mine.length) kids.push(h('div', { class: 'card empty' }, h('p', { class: 'muted' }, 'No tools added yet. Add one below, or let a chatbot pick them when it solves your exam.')));
+  if (!mine.length) kids.push(h('div', { class: 'card empty' }, h('p', { class: 'muted' }, 'No tools added yet. Pick one below.')));
   if (steps.hasContent(pack) && !(pack.settings?.hiddenTabs || []).includes('steps')) {
     const box = h('div', {});
     steps.render(box, pack);

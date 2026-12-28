@@ -1,9 +1,7 @@
-// Settings screen: look, on-device AI, opening a reviewer file, how it works.
+// Settings screen: look, opening a reviewer file, how it works.
 import { store } from '../store.js';
 import { h } from './util.js';
-import { icon } from './icons.js';
 import { setTop } from './chrome.js';
-import { aiReady } from '../ai.js';
 import { openFilesButton } from './library.js';
 
 export function applyTheme() {
@@ -27,8 +25,6 @@ export function render(el) {
     h('section', { class: 'card' }, h('h2', {}, 'Open a reviewer file'),
       h('p', { class: 'muted small' }, 'A file a classmate sent you or one you saved before (.json), or an interactive HTML reviewer (.html).'),
       openFilesButton(() => { location.hash = '#/'; })),
-    h('a', { class: 'card linkrow', href: '#/ai' }, icon('spark'),
-      h('span', {}, h('b', {}, 'On-device AI: ' + (aiReady() ? 'on' : 'off')), h('span', { class: 'muted small' }, 'Optional, free and private. Adds short summaries and traps.')), icon('next', 18)),
     h('section', { class: 'card' }, h('h2', {}, 'Your data'),
       h('p', { class: 'muted small' }, 'Everything stays on this device: files, reviewers and progress. There is no account, so clearing your browser’s data deletes them. To keep a copy, open a reviewer, tap ⋯, then "Save as a file".'))));
 }

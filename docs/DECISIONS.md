@@ -74,6 +74,8 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 
 ## Phase 7: on-device AI (2026-12-10)
 
+**Removed in v1.8**, see below. Kept here for the record.
+
 - WebLLM `0.2.89`, imported with dynamic `import()` from jsDelivr (pinned) only when the user turns AI on or uses it. No WebLLM code or request on a normal page load; `tests/ai.test.js` checks this.
 - Models: Small = Llama 3.2 1B Instruct, Better = Llama 3.2 3B Instruct (q4f16 when the GPU has `shader-f16`, else q4f32). Chosen because they are in WebLLM's prebuilt list, low-resource, and good at short JSON.
 - The model runs in a Web Worker (`js/ai-worker.js`). Engine is a single lazy instance in `js/ai.js`; switching models unloads the old one.
@@ -153,6 +155,14 @@ Every decision about iskorrect, newest last. Read before building. Add a line wh
 - Coverage: a file's chapter name (`topic.unit`) counts. Chapter names win over file numbers, because files are often numbered differently from the announcement; a name after the number ("Chapter 6 (Roots)") is used when the numbers do not already contain it.
 - The announcement's exam format sets the mock exam.
 - Still better by hand: essays with model answers, hints about one teacher, classmates' questions, and pictures for theory. The copy-a-prompt way can add those.
+
+## v1.8: works for anyone with the link (2026-12-28)
+
+- On-device AI is gone (`js/ai.js`, `js/ai-worker.js`, `js/ui/ai-settings.js`, the WebLLM cache). Bro's rule: someone who gets the link must be able to use it right away. On start, `js/app.js` deletes a model downloaded by an older version, once. Reviewers and scores are not touched.
+- The chatbot prompt stays as a plain "Optional" link in New and in Exams, never a main button.
+- A new version that arrives while the app is open is shown on the Home screen by reloading there. Other screens are left alone, so nothing being typed is lost.
+- `index.html` has a link preview (for Messenger and the like), and says "update your browser" instead of a blank page on browsers without lookbehind or `structuredClone` (Safari before 16.4).
+- `normalizeSettings()` takes a list or a Set of topic ids. Custom quiz and Mock exam passed a list, which threw as soon as a topic was skipped or left out of the coverage.
 
 ## v1.9: Java, circuit analysis, and cleaner slides (2026-12-28)
 

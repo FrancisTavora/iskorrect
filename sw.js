@@ -3,14 +3,9 @@
 // The list must include every file the app loads; tests/pwa.test.js checks that.
 const VERSION = 'iskorrect-v1.9.0';
 const CACHE = VERSION;
-// Phase 7: the WebLLM library (pinned version, from the CDN) is kept here after the
-// user turns on-device AI on, so AI also works offline. Survives VERSION bumps.
-// Model files are cached by WebLLM itself (its own caches, never deleted here).
-const AI_LIB = 'iskorrect-ailib';
 // The picture reader (vendor/tesseract/, about 7 MB) is kept here the first time
 // it is needed, so installing the app stays small. Rename when those files change.
 const OCR = 'iskorrect-ocr-7.0.0';
-const AI_CDN = 'https://cdn.jsdelivr.net/npm/';
 
 const ASSETS = [
   './',
@@ -21,8 +16,6 @@ const ASSETS = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
-  'js/ai-worker.js',
-  'js/ai.js',
   'js/app.js',
   'js/attempts.js',
   'js/engine.js',
@@ -47,7 +40,6 @@ const ASSETS = [
   'js/ui/demo.js',
   'js/ui/cover.js',
   'js/ui/ocr.js',
-  'js/ui/ai-settings.js',
   'js/ui/classmates.js',
   'js/ui/create.js',
   'js/ui/flashcards.js',
@@ -97,7 +89,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('iskorrect-') && k !== CACHE && k !== AI_LIB && k !== OCR).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('iskorrect-') && k !== CACHE && k !== OCR).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -106,13 +98,6 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (req.url.startsWith(AI_CDN)) { // on-device AI library: cache-first, versions are pinned
-    event.respondWith(caches.open(AI_LIB).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) c.put(req, res.clone());
-      return res;
-    }))));
-    return;
-  }
   if (url.origin !== self.location.origin) return; // never intercept other sites
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((hit) => {

@@ -130,7 +130,7 @@ Read first, every phase: `PROJECT_SETUP.md`, `docs/DECISIONS.md`, this file.
 
 **Depends on:** Phases 2 to 5 merged.
 
-## Phase 7 (after v1): Optional on-device AI (Opus) — built, see DECISIONS
+## Phase 7 (after v1): Optional on-device AI (Opus): built, then removed in v1.8, see DECISIONS
 
 **Goal:** tier 3. Free, private, always optional.
 

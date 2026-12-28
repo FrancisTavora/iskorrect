@@ -60,3 +60,11 @@ test('pages workflow runs tests before deploying', () => {
   assert.match(wf, /npm test/);
   assert.match(wf, /needs: test/);
 });
+
+test('nothing is loaded from other sites, and no AI model is ever downloaded', () => {
+  for (const f of [...appFiles(), 'sw.js'].filter((x) => /\.(js|html)$/.test(x))) {
+    const src = read(f);
+    assert.ok(!/web-?llm@|jsdelivr|unpkg|esm\.(?:run|sh)|huggingface/i.test(src), f + ' reaches another site');
+    assert.ok(!/<script[^>]+src="https?:/i.test(src), f + ' loads a script from another site');
+  }
+});

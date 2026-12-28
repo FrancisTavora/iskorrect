@@ -7,6 +7,12 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#10141d" media="(prefers-color-scheme: dark)">
 <title>iskorrect</title>
+<meta name="description" content="Add your slides, handouts or notes and get a reviewer: lessons, quizzes and flashcards. Free, no account.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="iskorrect: turn your modules into quizzes">
+<meta property="og:description" content="Add your slides, handouts or notes and start a quiz. Free, no account.">
+<meta property="og:url" content="https://francistavora.github.io/iskorrect/">
+<meta property="og:image" content="https://francistavora.github.io/iskorrect/icons/icon-512.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -15,13 +21,30 @@
 </head>
 <body>
 <header class="top" id="top"></header>
-<main id="view" tabindex="-1"></main>
+<main id="view" tabindex="-1"><noscript>iskorrect needs JavaScript. Turn it on in your browser settings.</noscript></main>
 <nav class="bar-nav" id="tabs" aria-label="Sections" hidden></nav>
+<script>
+  // A browser too old to read the app would show a blank page. Say so instead.
+  (function () {
+    var ok = 'noModule' in HTMLScriptElement.prototype && 'structuredClone' in window;
+    try { new RegExp('(?<=a)b'); } catch (e) { ok = false; }
+    if (!ok) document.getElementById('view').innerHTML = '<div class="card empty"><h1>Please update your browser</h1><p>iskorrect needs a newer browser. Update this one, or open the link in the latest Chrome or Safari.</p></div>';
+  })();
+</script>
 <script type="module" src="js/app.js"></script>
 <script>
   // Offline support: register the service worker (no-op on file:// or without support).
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    // A new version was fetched while this page was open: move to it on the Home screen,
+    // where nothing can be lost, instead of showing the old one until the next visit.
+    if (navigator.serviceWorker.controller) {
+      const home = () => /^#?\/?$/.test(location.hash);
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (home()) location.reload();
+        else addEventListener('hashchange', () => { if (home()) location.reload(); });
+      }, { once: true });
+    }
   }
 </script>
 </body>
