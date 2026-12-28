@@ -66,7 +66,7 @@ export function render(el, opts = {}) {
     const err = h('p', { class: 'error', role: 'alert' });
     const list = h('ul', { class: 'list ex-found' });
     const progress = h('div', { class: 'reading', hidden: true });
-    const input = h('input', { type: 'file', accept: ACCEPT, multiple: true, hidden: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; add(fs); } });
+    const input = h('input', { type: 'file', accept: ACCEPT + ',.json,.html', multiple: true, hidden: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; add(fs); } });
     const camera = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: (e) => { const fs = [...e.target.files]; e.target.value = ''; add(fs); } });
     const dropText = h('span', {}, h('b', {}, 'Choose files'), h('span', { class: 'small' }, 'PDF, Word, PowerPoint, ZIP, code or photos. Add a screenshot of your prof’s post too and I’ll follow what it covers.'));
     const drop = h('button', { class: 'drop', type: 'button', onclick: () => input.click() }, icon('file', 28), dropText);
