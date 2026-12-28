@@ -9,6 +9,7 @@
 // Nothing here comes from one teacher's slides: numbers are random, and every
 // question spells out its rules (pivot, ties, where a chain grows).
 import * as M from './methods.js';
+import * as J from './java.js';
 import { convertBase, kmapSolve, parseBool, truthTable } from '../tools/logic.js';
 import { CORE, FORMULAS } from './core.js';
 
@@ -535,13 +536,134 @@ const encoderAsk = (rng) => { const d = int(rng, 1, 7); return [mc(`An octal-to-
 const demuxAsk = (rng) => { const n = pick(rng, [2, 3, 4]); return [mc(`How many select lines does a 1-to-${1 << n} demultiplexer need?`, n, [n + 1, n - 1, 1 << n], `${n} select lines make 2^${n} = ${1 << n} different codes, one per output.`, blocks(['A', 'B', 'C'], [1, 2]))]; };
 const parityAsk = (rng) => { const v = int(rng, 1, 30); const s = bits(v, 5); const c = [...s].filter((x) => x === '1').length; return [mc(`All five bits ${s} go into one big XOR. What is the output, and what does it say?`, c % 2 ? '1: an odd number of 1s' : '0: an even number of 1s', [c % 2 ? '0: an even number of 1s' : '1: an odd number of 1s', c % 2 ? '1: an even number of 1s' : '0: an odd number of 1s', `${c % 2 ? 0 : 1}: ${c % 2 ? 'an odd' : 'an even'} number of 1s`], `There are ${c} ones. XOR of many bits is 1 exactly when the count of 1s is odd.`, { tool: 'truthtable', input: 'A^B^C^D' })]; };
 
+// ------------------------------------------------------------ circuits, detectors
+
+// Loads chosen so every answer is a whole number or a short decimal.
+const PAR = [[3, 6, 2], [6, 12, 4], [4, 12, 3], [10, 15, 6], [20, 30, 12], [5, 20, 4], [12, 24, 8], [8, 24, 6], [10, 10, 5], [30, 60, 20]];
+const ohmAsk = (rng) => {
+  const [a, b, p] = pick(rng, PAR);
+  const s = int(rng, 1, 9);
+  const total = s + p;
+  const amps = int(rng, 1, 4);
+  const volts = total * amps;
+  const net = `R1 = ${s} Ω is in series with R2 = ${a} Ω and R3 = ${b} Ω, which are in parallel with each other.`;
+  const i2 = R(amps * p / a, 3);
+  return [
+    typed(`${net} What is the total resistance in Ω?`, total, `R2 and R3 together: (${a} × ${b}) / (${a} + ${b}) = ${p} Ω. Add R1: ${s} + ${p} = ${total} Ω.`),
+    typed(`${net} The source is ${volts} V. How much current leaves the source, in A?`, amps, `The total resistance is ${total} Ω, so I = V / R = ${volts} / ${total} = ${amps} A.`),
+    mc(`${net} The source is ${volts} V. What is the voltage over R2?`, amps * p + ' V', [volts + ' V', amps * s + ' V', amps * a + ' V', R(volts / 2, 2) + ' V'], `All ${amps} A go through R1, which takes ${amps} × ${s} = ${amps * s} V. What is left, ${volts} − ${amps * s} = ${amps * p} V, is over R2 and R3 alike.`),
+    mc(`${net} ${amps} A flows through R1. How much flows through R2?`, i2 + ' A', [amps + ' A', R(amps - i2, 3) + ' A', R(amps / 2, 3) + ' A', R(amps * p / s, 3) + ' A'], `The parallel part has ${amps} × ${p} = ${amps * p} V, so R2 gets ${amps * p} / ${a} = ${i2} A.`),
+  ];
+};
+
+// Where a pattern ends in a stream of bits; without overlap the search starts over.
+export function detect(stream, pattern, overlap) {
+  const ends = [];
+  for (let i = 0, from = 0; i + 1 <= stream.length; i++) {
+    const at = i - pattern.length + 1;
+    if (at >= from && stream.slice(at, i + 1) === pattern) { ends.push(i); if (!overlap) from = i + 1; }
+  }
+  return ends;
+}
+const detectAsk = (rng) => {
+  const pattern = pick(rng, ['101', '1011', '1001', '010', '110', '0110', '111', '1010']);
+  const tail = [...pattern].map((_, k) => k).slice(1).reverse().find((k) => pattern.startsWith(pattern.slice(-k))) || 0;
+  let stream;
+  do {
+    const bit = () => pick(rng, ['0', '1']);
+    stream = bit() + pattern + pattern.slice(tail) + bit() + bit() + bit() + bit();
+  } while (tail && detect(stream, pattern, true).length === detect(stream, pattern, false).length);
+  const overlap = rng() < 0.5;
+  const out = (ends) => [...stream].map((_, i) => +ends.includes(i)).join('');
+  const right = out(detect(stream, pattern, overlap));
+  const n = pattern.length;
+  const moore = rng() < 0.5;
+  const states = moore ? n + 1 : n;
+  return [
+    mc(`A Mealy detector for ${pattern} ${overlap ? 'allows' : 'does not allow'} overlapping. The input is ${stream}. What is the output?`, right, [out(detect(stream, pattern, !overlap)), '0' + right.slice(0, -1), right.slice(1) + '0', out(detect(stream, pattern, true).slice(0, 1))], `The output is 1 on the last bit of every match. ${overlap ? 'The end of one match may start the next one.' : 'After a match, it starts over with fresh bits.'}`, undefined, (i) => right.slice(i + 2) + right.slice(0, i + 2)),
+    typed(`What is the smallest number of states for a ${moore ? 'Moore' : 'Mealy'} machine that detects ${pattern}, with overlapping?`, states, moore ? `One state for each length matched so far (0 to ${n}): ${n + 1}. The last one gives the output 1.` : `One state for each part matched so far (0 to ${n - 1} bits): ${n}. The last bit gives the output on an arrow, so it needs no state of its own.`),
+    typed(`A ${moore ? 'Moore' : 'Mealy'} detector has ${states} states. How many flip-flops does it need at least?`, Math.ceil(Math.log2(states)), `k flip-flops can hold 2^k states, and 2^${Math.ceil(Math.log2(states))} = ${2 ** Math.ceil(Math.log2(states))} is the first power of 2 that is at least ${states}.`),
+  ];
+};
+
+// A clocked circuit read from its equations: present state and input -> next state.
+const NEXT = { D: (q, [d]) => d, T: (q, [t]) => q ^ t, JK: (q, [j, k]) => (j && !q) || (!k && q) ? 1 : 0 };
+const TERMS2 = ["Ax", "Bx", "A'x", "B'x", "Ax'", "Bx'", "AB", "A'B", "AB'", 'x', "x'", 'A', 'B'];
+export function nextState(type, eqs, A, B, x) {
+  const val = (e) => parseBool(e, ['A', 'B', 'x'])({ A, B, x }) ? 1 : 0;
+  const k = eqs.length / 2;
+  return [NEXT[type](A, eqs.slice(0, k).map(val)), NEXT[type](B, eqs.slice(k).map(val))];
+}
+const analyzeAsk = (rng) => {
+  for (;;) { const q = analyzeOnce(rng); if (q) return q; }
+};
+function analyzeOnce(rng) {
+  const type = pick(rng, ['D', 'D', 'JK', 'T']);
+  const eq = () => { const [a, b] = [pick(rng, TERMS2.slice(0, 9)), pick(rng, TERMS2)]; return a === b || rng() < 0.4 ? a : `${a} + ${b}`; };
+  const names = type === 'JK' ? ['JA', 'KA', 'JB', 'KB'] : [type + 'A', type + 'B'];
+  const eqs = names.map(eq);
+  const nice = (e) => e.replace(/'/g, '′');
+  const given = names.map((n, i) => `${n} = ${nice(eqs[i])}`).join(', ');
+  const [A, B, x] = [int(rng, 0, 1), int(rng, 0, 1), int(rng, 0, 1)];
+  const val = (e) => (parseBool(e, ['A', 'B', 'x'])({ A, B, x }) ? 1 : 0);
+  const to = nextState(type, eqs, A, B, x).join('');
+  const rule = { D: 'A D flip-flop simply takes D as its next state.', T: 'A T flip-flop flips when T = 1 and stays when T = 0.', JK: 'JK: 00 stays, 01 resets, 10 sets, 11 flips.' }[type];
+  const stream = Array.from({ length: 3 }, () => int(rng, 0, 1));
+  const path = [[0, 0]];
+  for (const b of stream) path.push(nextState(type, eqs, ...path[path.length - 1], b));
+  if (new Set(path.map(String)).size < 3) return null; // a circuit that hardly moves asks nothing
+  const all4 = ['00', '01', '10', '11'];
+  const ff = pick(rng, [2, 3]);
+  const inp = pick(rng, [1, 2]);
+  return [
+    mc(`A circuit with two ${type} flip-flops has ${given}. The present state AB is ${A}${B} and x = ${x}. What is the next state AB?`, to, all4.filter((s) => s !== to), `${names.map((n, i) => `${n} = ${val(eqs[i])}`).join(', ')}. ${rule} Next state: ${to}.`),
+    mc(`A circuit with two ${type} flip-flops has ${given}. It starts in AB = 00 and gets x = ${stream.join(', ')}. In which state does it end?`, path[3].join(''), all4.filter((s) => s !== path[3].join('')), `Step by step: ${path.map((p) => p.join('')).join(' → ')}. ${rule}`),
+    typed(`A sequential circuit has ${ff} flip-flops and ${inp} input${inp > 1 ? 's' : ''}. How many rows does its full state table have, one per present state and input combination?`, 2 ** (ff + inp), `2^(${ff} + ${inp}) = ${2 ** (ff + inp)}: every present state together with every input.`),
+    typed(`How many circles does the state diagram of a circuit with ${ff} flip-flops have at most?`, 2 ** ff, `One circle per state, and ${ff} flip-flops have 2^${ff} = ${2 ** ff} states.`),
+  ];
+};
+
+// Bairstow: divide by x² − rx − s twice, then correct r and s.
+export function bairstow(a, r, s) { // a from the highest power down
+  const run = (v) => { const o = []; v.forEach((q, i) => o.push(q + (i > 0 ? r * o[i - 1] : 0) + (i > 1 ? s * o[i - 2] : 0))); return o; };
+  const b = run(a);
+  const c = run(b.slice(0, -1));
+  const n = b.length;
+  const [b0, b1, c1, c2, c3] = [b[n - 1], b[n - 2], c[n - 2], c[n - 3], c[n - 4] ?? 0];
+  const det = c2 * c2 - c1 * c3;
+  return { b, c, dr: (-b1 * c2 + b0 * c3) / det, ds: (-b0 * c2 + b1 * c1) / det, det };
+}
+const bairstowAsk = (rng) => {
+  let a; let r; let s; let k;
+  do {
+    a = [1, ...Array.from({ length: 3 }, () => int(rng, -6, 6))];
+    [r, s] = [pick(rng, [-2, -1, 1, 2]), pick(rng, [-2, -1, 1, 2])];
+    k = bairstow(a, r, s);
+  } while (!a[3] || Math.abs(k.det) < 1 || Math.abs(k.dr) > 5 || Math.abs(k.ds) > 5 || new Set(k.b).size < 4);
+  const m = (v) => String(v).replace('-', '−');
+  const poly = 'x³' + a.slice(1).map((v, i) => (v ? ` ${v < 0 ? '−' : '+'} ${Math.abs(v) === 1 && i < 2 ? '' : Math.abs(v)}${['x²', 'x', ''][i]}` : '')).join('');
+  const row = (v) => v.map(m).join(', ');
+  const wrongS = a.map((_, i) => i).reduce((o, i) => [...o, a[i] + (i ? r * o[i - 1] : 0) - (i > 1 ? s * o[i - 2] : 0)], []);
+  const wrongR = a.map((_, i) => i).reduce((o, i) => [...o, a[i] + (i ? r * o[i - 1] : 0)], []);
+  const start = `Bairstow's method on ${poly} with r = ${m(r)} and s = ${m(s)}.`;
+  const [p, q] = distinct(rng, 2, -5, 6).sort((x, y) => x - y);
+  const [R1, S1] = [p + q, -p * q];
+  return [
+    mc(`${start} What are b₃, b₂, b₁, b₀?`, row(k.b), [row(wrongS), row(wrongR), row(a), row(k.b.map((v, i) => (i === 3 ? v + r : v)))], `Start with b₃ = a₃, then b₂ = a₂ + r·b₃, and after that bᵢ = aᵢ + r·bᵢ₊₁ + s·bᵢ₊₂.`),
+    mc(`${start} The b values are ${row(k.b)}. What are c₃, c₂, c₁?`, row(k.c), [row(k.b.slice(0, 3)), row([k.c[0], k.c[1], k.b[2] + r * k.c[1]]), row([k.c[0], k.c[1], k.c[2] + 1]), row(k.c.map((v) => -v))], 'The same recurrence once more, on the b values: c₃ = b₃, c₂ = b₂ + r·c₃, c₁ = b₁ + r·c₂ + s·c₃.'),
+    mc(`Bairstow's method ends with r = ${m(R1)} and s = ${m(S1)}. Which two roots does that give?`, `${m(p)} and ${m(q)}`, [`${m(-q)} and ${m(-p)}`, `${m(R1)} and ${m(S1)}`, `${m(p + 1)} and ${m(q - 1)}`, `${m(p)} and ${m(-q)}`], `The roots of x² − rx − s are x = (r ± √(r² + 4s)) / 2. Here √(${R1 * R1} + ${m(4 * S1)}) = ${q - p}.`),
+  ];
+};
+
 // ------------------------------------------------------------ the registry
 
 // title: a lesson whose title says this teaches it. body: said this often in
 // the lessons, it is taught too. also: must appear somewhere, for words that
 // mean other things elsewhere ("heap" memory, "secant" in trigonometry).
+// tool: null when no tool shows the steps.
 const S = (id, name, title, ask, tool, input, more = {}) => ({ id, name, title, ask, tool, input, ...more });
 const ROOTISH = /\broots?\b|iterat|bracket/i;
+const JAVA = { also: /\bjava\b|\bpublic (?:static void|class)\b|System\.out/i };
 const SKILLS = [
   S('heap', 'Heaps', /\b(?:binary heaps?|heaps?|max-?heaps?|min-?heaps?|heapify)\b/i, heapAsk, 'heap', { kind: 'max', op: 'build', list: '4 10 3 5 1 8 7' }, { also: /max-?heap|min-?heap|percolate|heapify|sift/i }),
   S('hash-chain', 'Chaining', /\bchaining\b/i, hashAsk(['chain']), 'hash', { way: 'chain', keys: '15 22 8 29 36', m: 7 }, { also: /\bhash/i }),
@@ -564,6 +686,8 @@ const SKILLS = [
   S('flipflop', 'Flip-flops', /\bflip-?\s?flops?\b/i, ffAsk, 'flipflop', null),
   S('states', 'State reduction', /\bstate[- ](?:reduction|minimi[sz]ation)|reduc\w+ (?:the )?(?:number of )?states?\b/i, reduceAsk, 'states', { rows: 'a b c 0 0\nb d e 0 1\nc b a 0 0\nd d e 0 1\ne a b 1 0' }),
   S('design', 'Sequential circuit design', /\b(?:excitation (?:tables?|equations?)|design (?:procedure|of (?:clocked )?sequential))/i, designAsk, 'design', { type: 'JK', next: '00 01 01 10 10 11 11 00' }, { also: /flip-?\s?flop/i }),
+  S('analysis', 'Analysis of sequential circuits', /\b(?:analy(?:sis|zing) (?:procedure|of (?:clocked )?sequential\b.*)|sequential circuit analysis|state tables?|next[- ]state equations?)/i, analyzeAsk, 'design', null, { also: /flip-?\s?flop|\bFF\b/i }),
+  S('bairstow', "Bairstow's method", /\bbairstow/i, bairstowAsk, null, null),
   S('comb', 'Combinational circuits', /\bcombinational (?:logic )?(?:circuits?|logic|design)/i, combAsk, 'blocks', { vars: 'A B C D', ones: '7 12 13 14 15', via: 'A' }, { also: /\b(?:adder|decoder|multiplexer|design procedure|truth table)/i }),
   S('adder', 'Adders', /\b(?:(?:half|full|ripple|parallel)[- ]?(?:carry )?adders?|adders?)\b/i, adderAsk, 'truthtable', 'A^B^C'),
   S('subtractor', 'Subtractors', /\bsubtract[eo]rs?\b/i, subAsk, 'truthtable', "x'y + x'z + yz"),
@@ -575,6 +699,17 @@ const SKILLS = [
   S('parity', 'Parity', /\bparity (?:bits?|check\w*|generat\w*)/i, parityAsk, 'truthtable', null),
   S('base', 'Number bases', /\b(?:number systems?|base conversion|conver\w+ (?:to|from) (?:binary|decimal|octal|hexadecimal))/i, baseAsk, 'base', null, { also: /\bbinary\b/i }),
   S('bool', 'Boolean algebra', /\b(?:k(?:arnaugh)?[- ]maps?|karnaugh|minterms?|boolean (?:algebra|functions?))/i, boolAsk, 'kmap', null),
+  S('java-cast', 'Typecasting and instanceof', /\b(?:type-?\s?cast\w*|instanceof|(?:up|down)-?casting|narrowing conversions?)\b/i, J.castAsk, null, null, JAVA),
+  S('java-interface', 'Interfaces', /\b(?:interfaces?|implements)\b/i, J.interfaceAsk, null, null, JAVA),
+  S('java-override', 'Overriding and polymorphism', /\b(?:method (?:overriding|overloading)|overrid\w+|overload\w+|polymorphism|dynamic (?:binding|dispatch))\b/i, J.overrideAsk, null, null, JAVA),
+  S('java-super', 'Constructors and super', /\bsuper\b(?!\s?class)|constructor chaining/i, J.superAsk, null, null, JAVA),
+  S('java-abstract', 'Abstract and final', /\b(?:abstract (?:class(?:es)?|methods?)|final (?:class(?:es)?|methods?))\b/i, J.abstractAsk, null, null, JAVA),
+  S('java-access', 'Access modifiers', /\b(?:access (?:modifiers?|specifiers?)|protected)\b/i, J.accessAsk, null, null, JAVA),
+  S('java-lists', 'ArrayList and HashMap', /\b(?:array ?lists?|hash ?maps?|java generics)\b/i, J.listAsk, null, null, JAVA),
+  S('java-threads', 'Threads', /\b(?:threads?|multi-?threading|synchronized|runnable)\b/i, J.threadAsk, null, null, JAVA),
+  S('javafx', 'JavaFX', /\bjavafx\b/i, () => [], null, null),
+  S('ohm', 'Resistors and Ohm\'s law', /\b(?:ohm['’]?s law|(?:equivalent|total) resistance|resistors? in (?:series|parallel))\b/i, ohmAsk, null, null, { also: /\bparallel\b/i }),
+  S('detector', 'Pattern detectors', /\b(?:sequence|pattern|string) (?:detectors?|recogni[sz]ers?)\b/i, detectAsk, null, null, { also: /\bstates?\b/i }),
 ];
 export const SKILL_IDS = SKILLS.map((s) => s.id);
 
@@ -616,6 +751,7 @@ function ownInput(s, body) {
 export function toolsFor(topics) {
   const out = [];
   for (const { skill, input } of skillsFor(topics)) {
+    if (!skill.tool) continue;
     let t = out.find((x) => x.tool === skill.tool);
     if (!t) out.push((t = { tool: skill.tool, title: '', presets: [], auto: true }));
     if (input) t.presets.push({ label: skill.name, input });

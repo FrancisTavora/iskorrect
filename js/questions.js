@@ -233,6 +233,8 @@ function wrongConcepts(answer, fact, topicId, concepts, n, diff, rng, known, com
     const text = c.forms.slice().sort((a, b) => shapeGap(answer, a) - shapeGap(answer, b))[0];
     const gap = shapeGap(answer, text);
     if (gap >= 2) continue;
+    // "Final classes are derived from one superclass": a final class is a subclass too
+    if (new RegExp('^(?:sub|super)' + lastWord(text).replace(/(?:es|s)$/i, '').replace(/[^\p{L}]/gu, '') + '(?:s|es)?$', 'i').test(lastWord(answer))) continue;
     if (SAME_THING.some((p) => p.includes(lastWord(answer)) && p.includes(lastWord(text)))) continue;
     if (common && !sameFamily(answer, c, known, common)) continue;
     if (alsoTrue(fact.replace(wordRe(answer), '$1' + text), c, known)) continue;
@@ -297,7 +299,9 @@ function falseFact(fact, topicId, concepts, targets, rng, known, diff, common) {
   const flip = flipped(fact, rng);
   if (flip && !known.some((k) => normKey(k) === normKey(flip.text))) return { ...flip, tier: 0 };
   const negative = /\b(?:no|not|never|cannot)\b/i.test(fact); // "there is no rule for X" is often true of Y too
+  const maybe = /\b(?:can|may|could|might) (?:also )?be\b/i.test(fact); // "can be built from lists": who says other things cannot?
   for (const hit of targets) {
+    if (common && maybe && !hit.number) continue;
     if (common && negative && !hit.number) continue;
     if (hit.number) {
       const n = parseFloat(hit.text.replace(/,/g, ''));
@@ -379,7 +383,7 @@ export function questionPool(pack, settings) {
   const out = [];
   const ids = new Set();
   const add = (q, key) => {
-    q.id = hashId([q.type, key, q.prompt].join('|'), 'g-');
+    q.id = hashId([q.type, key, q.prompt + (q.code || '')].join('|'), 'g-');
     const same = [q.type, normKey(q.prompt), q.type === 'mc' ? normKey(q.options[q.answer]) : ''].join('|');
     if (ids.has(q.id) || q.kind !== 'solve' && q.kind !== 'authored' && ids.has(same)) return; // the same line in two files is asked once
     ids.add(q.id);

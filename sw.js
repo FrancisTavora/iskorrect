@@ -1,7 +1,7 @@
 // Service worker: makes the app work offline after the first visit.
 // Cache-first for the app's own files. Bump VERSION whenever any cached file changes.
 // The list must include every file the app loads; tests/pwa.test.js checks that.
-const VERSION = 'iskorrect-v1.8.0';
+const VERSION = 'iskorrect-v1.9.0';
 const CACHE = VERSION;
 // The picture reader (vendor/tesseract/, about 7 MB) is kept here the first time
 // it is needed, so installing the app stays small. Rename when those files change.
@@ -32,6 +32,7 @@ const ASSETS = [
   'js/coverage.js',
   'js/docparse.js',
   'js/solve/core.js',
+  'js/solve/java.js',
   'js/solve/methods.js',
   'js/solve/skills.js',
   'js/tools/parts.js',

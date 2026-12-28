@@ -53,6 +53,8 @@ const fresh = buildQuestions(pack, { ...pack.settings, seed: pack.settings.seed 
 - `skillsFor(topics)` gives the methods the lessons teach: `[{ skill, topic, input }]`. A skill needs its name in a title, a sub-heading, or 4 times in one lesson.
 - `solveQuestions(found, rngFor, { hard })` makes problems with computed answers (`kind: 'solve'`), `coreQuestions(found)` the textbook basics (`kind: 'core'`). `formulasFor(found)`, `cardsFor(topics)` and `toolsFor(topics)` fill the formula sheet, the cards and the Tools tab.
 - To add a method: a function in `methods.js` that returns `{ frames }`, an `ask` and one `S(...)` line in `skills.js`, basics and formulas in `core.js`, and a tool in `js/tools/tracers.js` when no tool shows it yet (also in `TOOL_IDS` and `TOOL_HELP`).
+- A skill may have no tool (`tool: null`). A question may carry `code`, a program shown under the prompt; `prompt` stays plain text.
+- `java.js` holds the rules of Java used for its questions (casts, which method runs, constructors, access, lists, threads). When you change one, run the made-up programs through `javac` and `java` and compare: 527 of them matched when it was written.
 
 ## Tests
 

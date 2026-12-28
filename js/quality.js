@@ -18,15 +18,15 @@ const VERB = /\b(?:is|are|was|were|has|have|had|can|cannot|must|should|will|does
 // Any other verb, in a full sentence: "The heart pumps blood to ..."
 const PLAIN_VERB = /^(?:The|An?|Each|Every)\s(?:(?!of\b)[\p{L}-]+\s){1,2}\p{Ll}{3,}(?:s|ed)\s(?:the|an?|to|by|in|into|on|from|with|through|\p{Ll}+ly|blood|water|energy)\b.*\.$/u;
 // Talks about the page, the class or the reader instead of the subject.
-const ABOUT_PAGE = /\b(?:(?:is|are) shown in|now (?:contains?|has|have|holds?|points?|becomes?)|as (?:shown|illustrated|seen)|(?:shown|illustrated|figure|diagram|table|example|picture|image|list(?:ed)?|code|snippet|formula|equation|array|theorems?|graph|problem)s? (?:below|above|on the (?:left|right|next))|the (?:simulation|circuit|method|steps?|code|values?) below|we can now|the values? (?:calculated|obtained|computed)|we (?:now )?define|(?:above|following|given|previous|next|this|our) (?:figure|diagram|table|examples?|picture|image|code|snippet|formula|equation|array|graph|slide|lesson|section|handout|lecture|module|sample|exercise|problem|expressions?|decimal values)|see (?:the )?(?:figure|table|page|slide|also|following)|previously|we (?:will|have|discussed|saw|now)|let(?:'|’|ʼ)?s|let us|recall|click|https?:|www\.|prepared by|all rights reserved|students? will|by the end of|at the end of (?:the|this) (?:session|lesson|chapter|lecture)|in (?:the|this) (?:above )?example|good luck|submit|take note|as mentioned|mentioned above|discussed (?:above|below|later|earlier)|later on|hint|this (?:scenario|case|problem|approach|way|example|manner|purpose)|these cases|(?:in|from|on) the \w+ (?:below|above)|we already)\b|(?:^|,\s)this\b/i;
+const ABOUT_PAGE = /\b(?:as (?:stated|mentioned|noted|said|explained) (?:earlier|before|above)|in our case|(?:above|before)-?mentioned|(?:algorithms?|methods?|functions|steps|rules|cases|described) above|figure \d+|we are only|(?:is|are) shown in|now (?:represents?|contains?|has|have|holds?|points?|becomes?)|as (?:shown|illustrated|seen)|(?:shown|illustrated|figure|diagram|table|example|picture|image|list(?:ed)?|code|snippet|formula|equation|array|theorems?|graph|problem)s? (?:below|above|on the (?:left|right|next))|the (?:simulation|circuit|method|steps?|code|values?) below|we can now|the values? (?:calculated|obtained|computed)|we (?:now )?define|(?:above|following|given|previous|next|this|our) (?:figure|diagram|table|examples?|picture|image|code|snippet|formula|equation|array|graph|slide|lesson|section|handout|lecture|module|sample|exercise|problem|expressions?|decimal values)|see (?:the )?(?:figure|table|page|slide|also|following)|previously|we (?:will|have|discussed|saw|now)|let(?:'|’|ʼ)?s|let us|recall|click|https?:|www\.|prepared by|all rights reserved|students? will|by the end of|at the end of (?:the|this) (?:session|lesson|chapter|lecture)|in (?:the|this) (?:above )?example|good luck|submit|take note|as mentioned|mentioned above|discussed (?:above|below|later|earlier)|later on|hint|this (?:scenario|case|problem|approach|way|example|manner|purpose)|these cases|(?:in|from|on) the \w+ (?:below|above)|we already)\b|(?:^|,\s)this\b/i;
 const TO_READER = /\b(?:you|your|yours|yourself|i|me|my|cmsc ?\d+|don['’ʼ]?t have to|make sure|feel free|please)\b/i;
 // "Convert the number to ..." tells the student to do something; it is a step, not a fact.
-const COMMAND = /^(?:(?:then|next|first|finally|now|also),? )?(?:convert|compute|calculate|solve|find|get|give|draw|write|perform|evaluate|substitute|simplify|prove|show|map|align|combine|multiply|divide|add|subtract|repeat|pad|group|read|take|use|put|insert|select|choose|pick|identify|determine|explain|describe|discuss|define|list|enumerate|state|derive|design|implement|create|make|modify|fix|set|run|open|type|press|enter|check|consider|assume|suppose|note|remember|examine|move|start|stop|complete|apply|express|rewrite|obtain|plot|trace|verify|review|study|refer|look|try|do|let|have|connect|rearrange|estimate|construct|declare|import|override|differentiate|know|understand|learn|instead|go|keep|swap|compare|increment|return|call|mark|remove|delete|place|copy|count|sort|search|build|change|follow|continue|expand|factor|round|subtract|replace|save|download|upload|submit|answer|fill|match|choose)\s+(?!(?:is|are|was|were|sort|search|sorts|has|can|uses?|runs?|does|method|methods|operations?|function|functions|algorithm|algorithms|trees?|cells?)\b)/i;
+const COMMAND = /^(?:(?:then|next|first|finally|now|also),? )?(?:convert|assign|compute|calculate|solve|find|get|give|draw|write|perform|evaluate|substitute|simplify|prove|show|map|align|combine|multiply|divide|add|subtract|repeat|pad|group|read|take|use|put|insert|select|choose|pick|identify|determine|explain|describe|discuss|define|list|enumerate|state|derive|design|implement|create|make|modify|fix|set|run|open|type|press|enter|check|consider|assume|suppose|note|remember|examine|move|start|stop|complete|apply|express|rewrite|obtain|plot|trace|verify|review|study|refer|look|try|do|let|have|connect|rearrange|estimate|construct|declare|import|override|differentiate|know|understand|learn|instead|go|keep|swap|compare|increment|return|call|mark|remove|delete|place|copy|count|sort|search|build|change|follow|continue|expand|factor|round|subtract|replace|save|download|upload|submit|answer|fill|match|choose)\s+(?!(?:is|are|was|were|sort|search|sorts|has|can|uses?|runs?|does|method|methods|operations?|function|functions|algorithm|algorithms|trees?|cells?)\b)/i;
 export const isCommand = (s) => COMMAND.test(String(s).trim());
 // "To learn hashing", "At the end of the session ..." : a goal of the lesson
 export const isObjective = (s) => /^(?:[-•●*]\s*)?to (?:know|learn|understand|be able|represent|perform|identify|discuss|define|introduce|explain|describe|appreciate|apply|differentiate|familiari[sz]e|review|study|implement|analy[sz]e)\b/i.test(s) || /^at the end of (?:the|this)\b|\bshould be able to:?$/i.test(s);
 
-const LOOSE_START = /^(?:doing (?:so|this|that)|and|or|but|so|then|because|which|that|if so|thus|therefore|hence|also|however|moreover|instead|else|otherwise|similarly|likewise|for example|for instance|e\.g|i\.e|this|these|those|they|he|she|there|here|such|both|same|where|since|like in|in the method|as a result|in other words|on the other hand|first one|second is|lastly|typically, the|some of|one of these|other|another|most probably|maybe|our|among the|now|we already|aside from|altogether|using (?:this|these|the above)|with this|for this|in this|from (?:this|the previous)|if so|unlike in|only then|what|how|why|when are|who)\b/i;
+const LOOSE_START = /^(?:in addition|furthermore|examples?,|as a whole|doing (?:so|this|that)|and|or|but|so|then|because|which|that|if so|thus|therefore|hence|also|however|moreover|instead|else|otherwise|similarly|likewise|for example|for instance|e\.g|i\.e|this|these|those|they|he|she|there|here|such|both|same|where|since|like in|in the method|as a result|in other words|on the other hand|first one|second is|lastly|typically, the|some of|one of these|other|another|most probably|maybe|our|among the|now|we already|aside from|altogether|using (?:this|these|the above)|with this|for this|in this|from (?:this|the previous)|if so|unlike in|only then|what|how|why|when are|who)\b/i;
 
 function balanced(s) {
   for (const [a, b] of ['()', '[]', '“”']) if (s.split(a).length !== s.split(b).length) return false;
@@ -57,9 +57,18 @@ function lostSubject(s) {
 // "Below are some examples", "(Some use ...)", "Step 2: ... was not given in the problem"
 const PAGE_TALK = /\s\S \S$|^(?:below|above|results?\s*:|\(|step \d+\s*:|as (?:discussed|we)|one way to)|\b(?:in the (?:previous|next|last|given) \w+|in the problem|(?:do|derive|show|see|solve|prove|get) this)\b/i;
 
+// Half a statement: "Would have to wait ...", "When a thread runs, other threads",
+// "When two classes share attributes, but each have their own".
+const HALF = /,\swhere (?:each|every|the|an?)\s\p{L}+$|^[^:.]{1,40}:\s(?:if|when|while)\b|^(?:[^:.]{1,50}:\s+)?(?:would|could|cannot|can|may|might|must|should|will)\s|,\s(?:the|an?|other|all|any|its|their)(?:\s\p{Ll}+){1,2}$|^(?:when|if|while|once)\b[^,]*,\s(?:but|and|or)\b[^,]*$/iu;
+// "Animation to create an illusion": a purpose, no statement. "A shapes can ...": a slip.
+const NO_CLAIM = /^If\s(?!.*\bthen\b)[^,]*$|^(?:First|Second|Third|Last|Lastly|Next|Then|Finally),\s|^\p{Lu}\p{Ll}+ing (?:what|how|whether|which)\b|^[^:]{2,30}:\s[^:]{2,40}:\s|^\p{Lu}\p{L}+ to \p{Ll}+ (?!.*\b(?:is|are|can|has|have|means|needs?|requires?|must|should|will)\b)|^An? \p{Ll}+[^sui\s]s (?:can|are|have|were|do)\b/u;
+// What a sample program is about: "A pet has a name and an age."
+export const isModel = (s) => /^(?:an?|each|every|the)\s(?:\p{L}+\s){1,3}has\s(?:an?|its|his|her|their)\s(?:\p{Ll}+\s)?name(?:\s*[,.]|\s(?:and|or)\b|$)|\bcan be known by (?:anyone|everyone|all)\b/iu.test(String(s).trim());
+
 export function strictFact(s) {
   s = String(s).trim();
   const n = words(s).length;
+  if (HALF.test(s) || NO_CLAIM.test(s) || isModel(s)) return false;
   return soundFact(s) && n >= 5 && n <= 45 && (/^[“"(]?\p{Lu}/u.test(s) || /^\p{Ll}\w*[._(]/u.test(s)) && (VERB.test(s.replace(/\([^()]*\)|\p{Lu}\p{L}*/gu, '')) || PLAIN_VERB.test(s)) && !/\p{L}- \p{L}/u.test(s)
     && !LOOSE_START.test(s) && !PAGE_TALK.test(s) && !isCommand(s) && !isObjective(s) && !ABOUT_PAGE.test(s) && !TO_READER.test(s)
     // a heading run into its text, or a condition followed by an order
@@ -86,6 +95,10 @@ export function soundTerm(term, def) {
 }
 
 export function strictTerm(term, def) {
+  // "Can be used to: ...", "y r: 204 ..." (labels of a drawing), "Final class: if it is ..."
+  if (/^(?:can|could|may|must|should|will|would|has|have|had|is|are|was|were|does|do)\b/i.test(term) || /^\S{1,2}(?:\s\S{1,2})+$/.test(String(term).trim())) return false;
+  if (/,\s(?:where|which|such that|so that|in which|and)(?:\s\S+){1,3}$/i.test(def) && !VERB.test(def.replace(/^.*,\s/, ''))) return false; // cut off
+  if (/^(?:if|when|while)\b|^[–—-]\s|^\d+\s\p{Lu}/iu.test(String(def).trim())) return false;
   return soundTerm(term, def) && !/\p{L}- \p{L}/u.test(def) && !/\b(?:two|three|four|five|connecting|having)$/i.test(def) && words(def).length >= 3 && !/^(?:of|to|that|which|who|has|have|must|should|can|will|may)\b/i.test(def)
     // "Roots: the values calculated", "Edges: E is the edge set and its elements"
     && (/[()=+]/.test(def) || [...stems(def)].some((w) => !GENERIC.has(w) && !VERBISH.has(w))) && !/^\S is\b|\bits elements\b|[¢£¥]/.test(def)
@@ -103,7 +116,7 @@ export const NOT_LESSON = /\b(?:objectives?|learning (?:outcomes?|experiences?|g
 const STOP = new Set('well true false a an the of to in on at by for from with without and or but nor is are was were be been being it its this that these those as into onto than then so such not no can cannot will would should could may might must has have had do does did which who whom whose what when where why how all any each every some most more less least very also only just their there they them he she we you your our his her i if because about over under between among through during before after up down out off again further once both same other another one two three several many few much own per via etc e.g i.e while until unless although though however therefore thus hence still yet either neither whether within across against along around upon using like unlike else even ever never always often usually sometimes typically generally basically simply actually really quite rather too already now here'.split(' '));
 const GENERIC = new Set('algorithm algorithms unique core pillar pillars chair feature features back backs example examples thing things way ways kind kinds type types part parts use uses case cases time times number numbers value values result results set sets item items problem problems order group name names word words form forms line lines point points place side end start step steps note notes fact facts term terms day days year years people person lot amount level levels different new old good bad big small large long short high low first second third last next previous current given following above below important common specific particular certain available possible able main general single whole total simple easy hard similar various certain right left real present past addition purpose reason idea information data size length base process system method methods function functions operation operations object objects element elements input inputs output outputs state states position positions location variable variables area body range program code class classes'.split(' '));
 const VERBISH = new Set('correspond corresponds formed merge merges counting divide divides divided conquer solve solves use uses used contain contains consist consists require requires mean means refer refers denote denotes represent represents allow allows provide provides return returns take takes make makes give gives run runs store stores occur occurs become becomes depend depends determine determines produce produces create creates cause causes include includes follow follows find finds work works need needs keep keeps move moves perform performs accept accepts compute computes help helps lead leads led began became wrote found made built convert converts say says get gets got go goes put puts come comes look looks know known call called see seen want try show shows shown let happen happens set describe describes defined define defines visit visits explore explores yield yields assume assumes remove removes reduce reduces increase increases decrease decreases carry carries cover covers hold holds change changes belong belongs exist exists start starts started end ends ended switch switches compare compares combine combines add adds added split splits stay stays turn turns enter enters apply applies serve serves share shares act acts pass passes obtain obtained derive derived interact interacts pick picks sign signed join joined split based located related stored set sorted sorts sort connect connects calculate calculated compute call calls'.split(' '));
-const stem = (w) => w.toLowerCase().replace(/^(\p{L}{3,}?)(?:(\p{L})\2)?ing$/u, (m, a, b) => a + (b || '')).replace(/[’']s$/, '').replace(/ies$/, 'y').replace(/([^aeiou])oes$/, '$1o').replace(/(ss|x|ch|sh)es$/, '$1').replace(/(ss|us|is)$/, '$1').replace(/([^su])s$/, '$1');
+const stem = (w) => w.toLowerCase().replace(/^(vert|vort|cort)ices$/, '$1ex').replace(/^(matr|append)ices$/, '$1ix').replace(/^indices$/, 'index').replace(/^(\p{L}{3,}?)(?:(\p{L})\2)?ing$/u, (m, a, b) => a + (b || '')).replace(/[’']s$/, '').replace(/ies$/, 'y').replace(/([^aeiou])oes$/, '$1o').replace(/(ss|x|ch|sh)es$/, '$1').replace(/(ss|us|is)$/, '$1').replace(/([^su])s$/, '$1');
 export const stems = (s) => new Set((String(s).match(/[\p{L}\p{N}]+/gu) || []).map(stem).filter((w) => !STOP.has(w)));
 
 // Runs of words with no small words, verbs or punctuation in between.
@@ -130,7 +143,7 @@ export function conceptsOf(topics, okTerm = () => true) {
   const put = (text, topic, weight, def = '') => {
     text = text.replace(/^[\s'’.-]+|[\s'’.-]+$/g, '');
     const key = [...stems(text)].join(' ');
-    if (!key || words(text).length > 4 || letters(text) < 2) return;
+    if (!key || /:/.test(text) || words(text).length > 4 || letters(text) < 2) return;
     const have = all.get(key);
     if (have) { have.weight = Math.max(have.weight, weight); have.topics.add(topic); if (!have.def) have.def = def; } else all.set(key, { text, key, topic, weight, def, topics: new Set([topic]) });
   };
@@ -146,6 +159,8 @@ export function conceptsOf(topics, okTerm = () => true) {
       for (const p of new Set(phrases(s))) {
         const w = p.split(' ');
         if (w.length > 3 || (w.length === 1 && (GENERIC.has(w[0].toLowerCase()) || w[0].length < 4)) || w.every((x) => GENERIC.has(x.toLowerCase()))) continue;
+        // "newly created thread", "thread finishes": a piece of a sentence, not an idea
+        if (w.length > 1 && (/^(?:created|started|finished|called|given|passed|executed|multiple|newly|declared|loaded)$/i.test(w[0]) || /^(?:finish(?:es)?|waits?|begins?|executes?|fails?|loads?|displays?|creates?)$/i.test(w[w.length - 1]))) continue;
         const key = [...stems(p)].join(' ');
         const e = seen.get(key) || { text: p, topic: t.id, n: 0, topics: new Set() };
         e.n++;
@@ -169,7 +184,7 @@ export function conceptsOf(topics, okTerm = () => true) {
     else if (!big && c.weight === 2) c.text = c.text.split(' ').map((w, i) => (i && /^\p{Lu}\p{Ll}+$/u.test(w) && count(w.toLowerCase()) > count(w) ? w.toLowerCase() : w)).join(' ');
   }
   // singular and plural, so a wrong choice can match the right one
-  for (const c of all.values()) c.forms = [...new Set([c.text, ...(/[^sui]s$/.test(c.text) && c.text.length > 4 ? [c.text.replace(/(?:(ies)|(ses|xes|ches|shes)|(?<=[tdr])(ices)|s)$/, (m, y, es, ix) => (y ? 'y' : ix ? (/tices$/.test(c.text) ? 'ex' : 'ix') : es ? es.slice(0, -2) : ''))] : /^\p{Ll}[\p{L}\s-]+(?:ss|x|ch|sh)$/u.test(c.text) && c.weight >= 2 && !/ness$/.test(c.text) ? [c.text + 'es'] : /^\p{Ll}[\p{L}\s-]+[^sy]$/u.test(c.text) && !/(?:ing|ism|ion of .*|ance|ity|ation|ution|data|ness|ware)$/.test(c.text) && c.weight >= 2 ? [c.text + 's'] : [])])];
+  for (const c of all.values()) c.forms = [...new Set([c.text, ...(/[^sui]s$/.test(c.text) && c.text.length > 4 ? [c.text.replace(/(?:(ies)|(ses|xes|ches|shes)|(?<=[tdr])(ices)|s)$/, (m, y, es, ix) => (y ? 'y' : ix ? (/tices$/.test(c.text) ? 'ex' : 'ix') : es ? es.slice(0, -2) : ''))] : /(?:vert|ind|vort)ex$|(?:matr|append)ix$/.test(c.text) ? [c.text.replace(/[ei]x$/, 'ices')] : /^\p{Ll}[\p{L}\s-]+(?:ss|x|ch|sh)$/u.test(c.text) && c.weight >= 2 && !/ness$/.test(c.text) ? [c.text + 'es'] : /^\p{Ll}[\p{L}\s-]+[^sy]$/u.test(c.text) && !/(?:ing|ism|ion of .*|ance|ity|ation|ution|data|ness|ware)$/.test(c.text) && c.weight >= 2 ? [c.text + 's'] : [])])];
   return [...all.values()];
 }
 
@@ -228,6 +243,8 @@ export function tablesOf(topic) {
     rows = [];
     if (!head || head.length < 2 || rest.length < 2) return;
     if ([head, ...rest].flat().filter((c) => /^\d{1,2}[.)]\s/.test(c)).length >= 3) return; // a numbered list set in columns
+    // attributes and methods from a class diagram, or code beside a note
+    if ([head, ...rest].flat().filter((c) => /\w\(.*\)|\(\s*\)|[;{}]|\);?$|^import\s|\w\.\w+\.\w|^[A-Z]\w*\.[A-Z_]{3,}/.test(c)).length >= 2) return;
     const wordyCell = (c) => letters(c) >= 3 && words(c).length <= 6 && !/[=?]/.test(c);
     if (!head.every(wordyCell) || new Set(head.map((c) => c.toLowerCase())).size !== head.length) return;
     const body = rest.filter((r) => r.length === head.length && r.every((c) => c));
@@ -258,7 +275,7 @@ north/south east/west northern/southern acidic/basic absorbs/releases absorb/rel
 export/import exports/imports win/lose accept/reject accepts/rejects majority/minority direct/indirect active/passive voluntary/involuntary inhale/exhale artery/vein arteries/veins sensory/motor
 more/fewer easier/harder stronger/weaker heavier/lighter thicker/thinner deeper/shallower primary/secondary even/odd rational/irrational convergent/divergent converges/diverges primed/unprimed same/different`.split(/\s+/).map((p) => p.split('/'));
 const OPPOSITE = new Map(PAIRS.flatMap(([a, b]) => [[a, b], [b, a]]));
-const NOT_BEFORE = { easier: /\bto\s$/i, less: /\b(?:or|no)\s$/i, last: /\bat\s$/i, first: /\bat\s$|-$/i, left: /\b(?:is|are|be)\s$/i, right: /\b(?:in the|is|the)\s$/i, same: /$/, best: /\bat\s$/i };
+const NOT_BEFORE = { more: /\bor\s$/i, easier: /\bto\s$/i, less: /\b(?:or|no)\s$/i, last: /\bat\s$/i, first: /\bat\s$|-$/i, left: /\b(?:is|are|be)\s$/i, right: /\b(?:in the|is|the)\s$/i, same: /$/, best: /\bat\s$/i };
 
 // Facts that differ from another fact by one opposite word only.
 export function oneOpposite(facts) {
@@ -282,8 +299,12 @@ export function flipped(fact, rng) {
     const to = OPPOSITE.get(w);
     // "basic" is only the opposite of "acidic" in chemistry; "the given digital circuit" is a detail, not the point
     if (w === 'basic' && !/\b(?:acids?|pH|alkali\w*|solutions?|litmus)\b/i.test(fact) || /\bgiven\s$/i.test(fact.slice(0, m.index))) continue;
+    // "converts a key to an integer": a fractional is no thing
+    if (/^(?:integer|fractional)$/.test(w) && !/^\s+(?:parts?|portions?|values?|numbers?|bits?|digits?)\b/i.test(fact.slice(m.index + w.length))) continue;
     // both words there ("from left to right"): one swap would make nonsense
     if (new RegExp('\\b' + to + '\\b', 'i').test(fact) || NOT_BEFORE[w]?.test(fact.slice(0, m.index))) continue;
+    // "a subclass is derived from one superclass": swapped, both halves name the same thing
+    if ((fact.toLowerCase().match(/[\p{L}]+(?:-[\p{L}]+)*/gu) || []).some((x) => stem(x) === stem(to))) continue;
     // "the superclass's members": the same is often true of the other one
     if (fact.toLowerCase().split(w).length > 2 || /^[’']s/.test(fact.slice(m.index + w.length))) continue;
     if (w === 'less' && !/^\s*than\b/.test(fact.slice(m.index + 4)) || w === 'greater' && !/^\s*than\b/.test(fact.slice(m.index + 7)) || w === 'more' && !/^\s+\p{L}+s\b/u.test(fact.slice(m.index + 4)) || w === 'even' && !/^\s+(?:number|integer|function|parity)/.test(fact.slice(m.index + 4))) continue;

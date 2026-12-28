@@ -216,6 +216,83 @@ export const CORE = {
     tf('Neighbouring cells in a K-map differ in exactly one variable.', 'Neighbouring cells in a K-map differ in exactly two variables.', 'That is why the columns go 00, 01, 11, 10.'),
     tf('A group in a K-map has 1, 2, 4, 8, ... cells.', 'A group in a K-map can have 3 cells.', 'Each variable that drops out doubles the group.'),
   ],
+  'java-cast': [
+    tf('Assigning a subclass object to a superclass variable needs no cast.', 'Assigning a subclass object to a superclass variable needs a cast.', 'A Dog is always an Animal, so upcasting is automatic.'),
+    tf('Casting an object reference does not change the object itself.', 'Casting an object reference changes the class of the object.', 'It only changes what the compiler lets you do with it.'),
+    tf('null instanceof any class is false.', 'null instanceof any class throws a NullPointerException.', 'instanceof is safe to use on null.'),
+    mc('When does a bad downcast fail?', 'At run time, with a ClassCastException', ['Never, the object is converted', 'It gives null', 'At run time, with a NullPointerException'], 'The compiler accepts it when the two types are related, and the object is checked when the line runs.'),
+    mc('What is (int) 7.9 in Java?', '7', ['8', '7.9', 'An error'], 'Casting to int drops the decimals. It does not round.'),
+  ],
+  'java-interface': [
+    tf('A class can implement several interfaces.', 'A class can implement only one interface.', 'It can extend only one class, but interfaces have no such limit.'),
+    tf('The variables of an interface are constants: public, static and final.', 'The variables of an interface are private to it.', 'They are public static final even when you do not write it.'),
+    tf('An interface can be used as the type of a variable.', 'An interface cannot be used as the type of a variable.', 'The variable can hold an object of any class that implements it.'),
+    mc('Which word does a class use for an interface?', 'implements', ['extends', 'imports', 'inherits'], 'A class extends a class and implements an interface.'),
+  ],
+  'java-override': [
+    tf('Overloaded methods have the same name and different parameters.', 'Overloaded methods have different names and the same parameters.', 'The compiler picks one by looking at the arguments.'),
+    tf('A static method cannot be overridden.', 'A static method can be overridden like any other.', 'It belongs to the class. A static method with the same name in a subclass only hides it.'),
+    tf('A private method cannot be overridden.', 'A private method can be overridden in a subclass.', 'The subclass does not even see it.'),
+    mc('When is it decided which overridden method runs?', 'At run time, by the class of the object', ['At compile time, by the type of the variable', 'At compile time, by the name of the variable', 'When the class is loaded'], 'This is dynamic binding. Overloading is decided at compile time.'),
+    mc('What does @Override do?', 'The compiler reports an error if nothing is overridden', ['It makes the method run first', 'It makes the method public', 'It calls the superclass version too'], 'It catches a typo in the name or the parameters.'),
+  ],
+  'java-super': [
+    tf('Constructors are not inherited.', 'A subclass inherits the constructors of its superclass.', 'A subclass calls them with super(...).'),
+    tf('A constructor has no return type, not even void.', 'A constructor has the return type void.', 'With a return type it is an ordinary method.'),
+    mc('What does super.name() do?', 'Calls the version of name() in the superclass', ['Creates an object of the superclass', 'Calls every version of name()', 'Makes name() public'], 'It is useful inside a method that overrides name().'),
+  ],
+  'java-abstract': [
+    tf('An abstract class can have constructors.', 'An abstract class cannot have constructors.', 'Its subclasses call them through super().'),
+    tf('An abstract class can have finished methods too.', 'Every method of an abstract class must be abstract.', 'It may even have no abstract method at all.'),
+    tf('A class with an abstract method must be abstract itself.', 'A class with an abstract method can be an ordinary class.', 'Otherwise you could make an object with an unfinished method.'),
+    tf('A class cannot be both abstract and final.', 'A class can be both abstract and final.', 'Abstract needs subclasses, and final forbids them.'),
+    mc('What does final mean on a variable?', 'It can be given a value only once', ['It is deleted at the end', 'It is shared by all objects', 'Only its own class can see it'], 'For an object, the variable is fixed, but the object can still change.'),
+  ],
+  'java-access': [
+    mc('Which access modifier is the most restrictive?', 'private', ['protected', 'No modifier', 'public'], 'Only the class itself can use a private member.'),
+    tf('A subclass cannot use a private attribute of its superclass by name.', 'A subclass can use a private attribute of its superclass by name.', 'It needs a getter, or the attribute must be protected.'),
+    tf('A class in the same package can use a protected member.', 'Only subclasses can use a protected member.', 'protected means same package plus subclasses.'),
+  ],
+  'java-lists': [
+    tf('The first element of an ArrayList has index 0.', 'The first element of an ArrayList has index 1.', 'The last one has index size() − 1.'),
+    tf('A HashMap keeps at most one value per key.', 'A HashMap keeps every value put under a key.', 'A second put with the same key replaces the value.'),
+    mc('What do generics give you?', 'Wrong types are caught when compiling', ['Programs that run faster', 'Lists that sort themselves', 'Methods that run in parallel'], 'They also save you from casting what you take out.'),
+  ],
+  'java-threads': [
+    tf('A class that implements Runnable can still extend another class.', 'A class that implements Runnable cannot extend another class.', 'That is its advantage over extending Thread.'),
+    tf('Thread.sleep pauses the thread that calls it.', 'Thread.sleep pauses all threads of the program.', 'Only the current thread sleeps.'),
+    tf('A sleeping thread keeps the locks it holds.', 'A sleeping thread gives up the locks it holds.', 'Other threads that need the lock keep waiting.'),
+    mc('How do you run a Runnable r in a new thread?', 'new Thread(r).start()', ['r.start()', 'r.run()', 'new Thread(r).run()'], 'Runnable has only run(). The Thread object starts it.'),
+    mc('Why is synchronized used?', 'So only one thread at a time runs the critical section', ['To make threads run faster', 'To start all threads at the same moment', 'To stop a thread'], 'Others wait until the lock is free. It prevents race conditions.'),
+    mc('What does t.join() do?', 'The calling thread waits until t has finished', ['It merges two threads into one', 'It starts t', 'It stops t at once'], 'It is often used in main to wait for a result.'),
+  ],
+  javafx: [
+    mc('In which order does JavaFX call these methods?', 'init, start, stop', ['start, init, stop', 'init, stop, start', 'start, stop, init'], 'launch() sets it off. stop() is called when the last window closes.'),
+    mc('What contains what in JavaFX?', 'Stage, then Scene, then nodes', ['Scene, then Stage, then nodes', 'Nodes, then Scene, then Stage', 'Stage, then nodes, then Scene'], 'The Stage is the window, the Scene is what it shows, and nodes are the parts.'),
+    tf('A JavaFX program extends Application and must define start(Stage).', 'A JavaFX program extends Stage and must define start(Application).', 'start is abstract in Application.'),
+    tf('The start method of a JavaFX program runs on the JavaFX Application Thread.', 'The start method of a JavaFX program runs on the launcher thread.', 'init runs on the launcher thread, so it must not create a Stage or a Scene.'),
+    mc('When does the handle method of an AnimationTimer run?', 'Once in every frame, until the timer is stopped', ['Once, when the timer starts', 'Once every second', 'When a key is pressed'], 'That makes it a good place for a game loop.'),
+  ],
+  analysis: [
+    tf('Analysis goes from a circuit to its state table and diagram.', 'Analysis goes from a state diagram to a circuit.', 'Going from the diagram to the circuit is design.'),
+    tf('An arrow in a state diagram leads from the present state to the next state.', 'An arrow in a state diagram leads from the next state to the present state.', 'Its label gives the input, and in a Mealy machine also the output.'),
+    mc('What does the label 1/0 on an arrow mean?', 'Input 1, output 0', ['Input 0, output 1', 'Present state 1, next state 0', 'J = 1, K = 0'], 'The input comes before the slash, the output after it.'),
+    mc('What do you write down first when you analyse a circuit?', 'The input equations of the flip-flops', ['The state diagram', 'The state table', 'The number of outputs'], 'They come straight from the logic diagram. The table and the diagram follow from them.'),
+  ],
+  bairstow: [
+    tf("Bairstow's method can find complex roots without complex arithmetic.", "Bairstow's method can only find real roots.", 'It looks for a factor x² − rx − s with real numbers r and s, and that factor may have complex roots.'),
+    tf("Bairstow's method works only on polynomials.", "Bairstow's method works on any function.", 'It divides by a quadratic, which needs a polynomial.'),
+    mc("What does Bairstow's method drive to zero?", 'The two remainders b₁ and b₀', ['The coefficients c₁ and c₂', 'r and s', 'The highest coefficient'], 'Without a remainder, x² − rx − s divides the polynomial exactly.'),
+  ],
+  ohm: [
+    tf('Resistors in series carry the same current.', 'Resistors in series have the same voltage.', 'There is only one path. The voltage is shared between them.'),
+    tf('Resistors in parallel have the same voltage.', 'Resistors in parallel always carry the same current.', 'Both ends are joined. The smaller resistance gets more current.'),
+    tf('The total of resistors in parallel is smaller than the smallest of them.', 'The total of resistors in parallel is larger than the largest of them.', 'Every extra path lets more current through.'),
+  ],
+  detector: [
+    tf('In a Moore machine, the output depends only on the state.', 'In a Moore machine, the output depends on the state and the input.', 'State and input together: that is a Mealy machine.'),
+    mc('What does overlapping mean for a pattern detector?', 'The end of one match can be the start of the next', ['It looks for two patterns at once', 'It ignores repeated bits', 'It needs two clocks'], 'For 101, the input 10101 has two matches with overlapping.'),
+  ],
 };
 
 // Formula sheet and what each letter means: [name, formula, note].
@@ -247,6 +324,10 @@ export const FORMULAS = {
   encoder: [['Octal-to-binary encoder', 'x = D₄ + D₅ + D₆ + D₇, y = D₂ + D₃ + D₆ + D₇, z = D₁ + D₃ + D₅ + D₇']],
   comparator: [['Bits are equal', 'Xᵢ = AᵢBᵢ + Aᵢ′Bᵢ′'], ['A = B (4 bits)', 'X₃X₂X₁X₀'], ['A > B (4 bits)', 'A₃B₃′ + X₃A₂B₂′ + X₃X₂A₁B₁′ + X₃X₂X₁A₀B₀′']],
   parity: [['Odd number of 1s', 'P = A ⊕ B ⊕ C ⊕ …']],
+  analysis: [['Rows in a full state table', '2ᵐ⁺ⁿ', 'm = flip-flops, n = inputs'], ['Most states', '2ᵐ', 'm = flip-flops']],
+  bairstow: [['Bairstow: b values', 'bₙ = aₙ, bₙ₋₁ = aₙ₋₁ + r·bₙ, bᵢ = aᵢ + r·bᵢ₊₁ + s·bᵢ₊₂'], ['Bairstow: corrections', 'c₂Δr + c₃Δs = −b₁, c₁Δr + c₂Δs = −b₀'], ['Bairstow: the two roots', 'x = (r ± √(r² + 4s)) / 2']],
+  ohm: [["Ohm's law", 'V = I · R'], ['Series', 'R = R₁ + R₂ + …'], ['Parallel', '1/R = 1/R₁ + 1/R₂ + …', 'for two: R = R₁R₂ / (R₁ + R₂)']],
+  detector: [['States for a pattern of n bits', 'Moore: n + 1, Mealy: n']],
   bool: [["De Morgan's laws", '(A + B)′ = A′B′ and (AB)′ = A′ + B′'], ['Absorption', 'A + AB = A and A(A + B) = A']],
 };
 for (const [id, name, cost] of [['insertion', 'Insertion sort', 'best O(n), average and worst O(n²)'], ['selection', 'Selection sort', 'always O(n²)'], ['merge', 'Merge sort', 'always O(n log n), extra space O(n)'], ['quick', 'Quicksort', 'best and average O(n log n), worst O(n²)'], ['heap', 'Heapsort', 'O(n log n), in place'], ['counting', 'Counting sort', 'O(n + k), k = largest value'], ['radix', 'Radix sort', 'O(d(n + k)), d = digits']]) FORMULAS['sort-' + id] = [[name + ': running time', cost]];

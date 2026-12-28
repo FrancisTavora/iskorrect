@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../js/solve/methods.js';
-import { skillsFor, toolsFor, cardsFor, solveQuestions, coreQuestions } from '../js/solve/skills.js';
+import * as J from '../js/solve/java.js';
+import { makeRng } from '../js/rng.js';
+import { skillsFor, toolsFor, cardsFor, solveQuestions, coreQuestions, detect, nextState, bairstow } from '../js/solve/skills.js';
 import { matchCoverage, readCoverage } from '../js/coverage.js';
 import { parseFormat } from '../js/generator.js';
 import { checkAnswer, questionPool } from '../js/questions.js';
@@ -9,7 +11,6 @@ import { analyzeDoc } from '../js/docparse.js';
 import { normalizePack } from '../js/schema.js';
 import { findSheet, cutSheet } from '../js/pdflines.js';
 import { strictFact, flipped, tablesOf } from '../js/quality.js';
-import { makeRng } from '../js/rng.js';
 
 // Everything here is made up. Never add text from real course files.
 const topic = (id, title, body = '', more = {}) => ({ id, title, tldr: '', body, terms: [], facts: [], steps: [], edgeCases: [], remember: [], traps: [], ...more });
@@ -140,4 +141,49 @@ test('handout prints: four slides on a sheet come apart in order', () => {
   assert.deepEqual([g.cols, g.rows], [2, 2]);
   assert.deepEqual(cutSheet(sheets[0], g).map((c) => c.items.find((i) => /^idea/.test(i.str)).str), ['idea 1a', 'idea 1b', 'idea 1c', 'idea 1d']);
   assert.equal(findSheet([1, 2, 3].map((n) => ({ n, width: 600, height: 800, items: [at('One page ' + n, 40, 700)] }))), null);
+});
+
+// ------------------------------------------------------------ v1.8
+
+const lesson = (title, body) => [{ id: 't', title, tldr: '', body, terms: [], facts: [], steps: [] }];
+
+test('Java lessons get computed questions, other "interfaces" and "threads" do not', () => {
+  const found = skillsFor(lesson('Method overriding', 'In Java, a subclass can override a method.'));
+  assert.deepEqual(found.map((f) => f.skill.id), ['java-override']);
+  assert.deepEqual(skillsFor(lesson('User interfaces', 'Threads of a screw and interfaces of a cell.')), []);
+  assert.deepEqual(toolsFor(lesson('Method overriding', 'In Java, a subclass can override a method.')), [], 'no step tool for these');
+});
+
+test('casts follow the rules of Java', () => {
+  const w = { top: 'Animal', mid: 'Dog', low: 'Puppy', other: 'Cat', face: 'Trainable' };
+  assert.match(J.castResult(w, 'top', 'mid', 'mid'), /runs$/);
+  assert.match(J.castResult(w, 'top', 'mid', 'low'), /ClassCast/);
+  assert.match(J.castResult(w, 'other', 'other', 'mid'), /not compile/, 'siblings');
+  assert.match(J.castResult(w, 'top', 'other', 'face'), /ClassCast/, 'an interface may be added lower down');
+  assert.match(J.castResult(w, 'mid', 'top', 'mid'), /not compile/, 'a superclass object in a subclass variable');
+  assert.equal(J.versionOf(w, 'low', ['top', 'mid']), 'mid');
+  assert.equal(J.versionOf(w, 'other', ['top', 'mid']), 'top');
+});
+
+test('pattern detectors, state equations and Bairstow', () => {
+  assert.deepEqual(detect('10101', '101', true), [2, 4]);
+  assert.deepEqual(detect('10101', '101', false), [2]);
+  assert.deepEqual(nextState('JK', ['x', "x'", 'A', "A'"], 0, 1, 1), [1, 0]);
+  assert.deepEqual(nextState('T', ['x', 'A'], 1, 1, 1), [0, 0]);
+  // (x² − 3x + 2)(x + 5): r = 3, s = −2 divides exactly
+  const k = bairstow([1, 2, -13, 10], 3, -2);
+  assert.deepEqual(k.b.slice(2), [0, 0]);
+});
+
+test('questions about a program carry its code, and differ between seeds', () => {
+  const found = skillsFor(lesson('Typecasting', 'Typecasting in Java and instanceof.'));
+  const qs = solveQuestions(found, (...k) => makeRng(1, ...k));
+  assert.ok(qs.some((q) => /new \w+\(\)/.test(q.code || '')));
+  for (const q of qs) assert.ok(!/\ba (?:Animal|Employee|Account)\b/.test(q.why), q.why);
+});
+
+test('a file with the same name as one of its topics is taken whole', () => {
+  const t = (id, title, file) => ({ id, title, pages: file + ', slides 1–4' });
+  const topics = [t('a', 'Queues', 'Lecture05-Queues-modified.pdf'), t('b', 'Circular buffers', 'Lecture05-Queues-modified.pdf'), t('c', 'Trees', 'Lecture06-Trees.pdf')];
+  assert.deepEqual(matchCoverage('Coverage: Queues', topics).ids, ['a', 'b']);
 });
